@@ -104,7 +104,7 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
       <section className="profile-hero">
         {avatar}
         <div>
-          <p className="eyebrow">Your Nourish profile</p>
+          <p className="eyebrow">Your kitchen on Nourish</p>
           <h1>{user.name || 'Nourish member'}</h1>
           <p>{user.email}</p>
           {user.bio && <p>{user.bio}</p>}
@@ -117,7 +117,7 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
       {editor}
       <section className="profile-content profile-content--owned">
         <div className="profile-heading">
-          <div><p className="eyebrow">Your contributions</p><h2>Your recipes & blogs</h2></div>
+          <div><p className="eyebrow">Published by you</p><h2>Your recipes & blogs</h2></div>
           <div className="profile-actions">
             <Link className="pill-button pill-button--green" to="/create-recipe">Add recipe <span>→</span></Link>
             <Link className="pill-button pill-button--white" to="/create-blog">Add blog <span>→</span></Link>
@@ -136,7 +136,7 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
           <div><p className="eyebrow">Your community</p><h2>Start a broadcast group</h2></div>
           <div className="profile-actions"><Link className="text-link" to="/community">Explore community <span>→</span></Link><Link className="text-link" to="/community?mine=1">Open your group <span>→</span></Link></div>
         </div>
-        <p>Only create a group when you want to share updates, posts, and cooking conversations with followers.</p>
+        <p>Send kitchen updates and start conversations with the people who follow you.</p>
         <form className="channel-create-form" onSubmit={handleCreateChannel}>
           <input value={channelName} onChange={(event) => setChannelName(event.target.value)} placeholder="Group name" maxLength={100} required />
           <input value={channelDescription} onChange={(event) => setChannelDescription(event.target.value)} placeholder="What will you share?" maxLength={500} />
@@ -158,8 +158,8 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
           </div>
         ) : (
           <div className="empty-profile">
-            <h3>Your saved recipes will appear here.</h3>
-            <p>Tap the heart on any recipe you want to make later.</p>
+            <h3>Keep recipes you want to cook again.</h3>
+            <p>Tap the heart on a recipe to add it to your collection.</p>
             <Link className="pill-button pill-button--green" to="/recipes">Find a recipe <span>→</span></Link>
           </div>
         )}

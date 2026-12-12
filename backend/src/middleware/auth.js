@@ -28,7 +28,7 @@ async function findClerkUser(clerkUserId) {
         if (error.code !== 11000) throw error;
         const provisioned = await User.findOne({ clerkUserId });
         if (provisioned) return provisioned;
-        throw Object.assign(new Error('This email belongs to an existing DishCircle account. Sign in with your original method.'), { statusCode: 409 });
+        throw Object.assign(new Error('This email belongs to an existing Nourish account. Sign in with your original method.'), { statusCode: 409 });
     }
 }
 

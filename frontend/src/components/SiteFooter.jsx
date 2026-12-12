@@ -4,7 +4,7 @@ function SiteFooter({ isAuthenticated }) {
   return (
     <footer className="site-footer">
       <Link className="brand" to="/">nourish<span>.</span></Link>
-      <p>Eat well. Feel well. Live well.</p>
+      <p>Recipes and kitchen stories from home cooks.</p>
       <div className="footer-links">
         <Link to="/recipes">Recipes</Link>
         <Link to="/story">Our story</Link>

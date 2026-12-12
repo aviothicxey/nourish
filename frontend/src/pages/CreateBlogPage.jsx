@@ -49,8 +49,8 @@ function CreateBlogPage({ auth, onCreated }) {
   return (
     <main className="create-page">
       <section className="create-card">
-        <p className="eyebrow">Your voice in the community</p>
-        <h1>Write a blog post.</h1>
+        <p className="eyebrow">Your kitchen journal</p>
+        <h1>Share a kitchen story</h1>
         <p className="create-intro">Share a cooking story, a helpful tip, or something that makes eating well feel more joyful.</p>
         {error && <p className="auth-error">{error}</p>}
         <form onSubmit={handleSubmit}>

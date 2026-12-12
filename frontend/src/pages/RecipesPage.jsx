@@ -72,13 +72,13 @@ function RecipesPage({ savedRecipes, onToggleSave }) {
   return (
     <main className="listing-page">
       <section className="listing-hero">
-        <p className="eyebrow">The Nourish table</p>
-        <h1>Recipes made<br /><em>to share.</em></h1>
-        <p>Discover community favourites, everyday comfort food, and colourful ideas for your next meal.</p>
+        <p className="eyebrow">Cook with Nourish</p>
+        <h1>Find something<br /><em>to cook.</em></h1>
+        <p>Start with an ingredient you have or browse dishes from the Nourish kitchen and community.</p>
       </section>
       <section className="listing-content" id="recipes">
         <div className="section-heading">
-          <div><p className="eyebrow">Community recipes</p><h2>Find your next favourite</h2></div>
+          <div><p className="eyebrow">Community recipes</p><h2>Search the recipe collection</h2></div>
           <Link className="pill-button pill-button--green" to="/create-recipe">Share a recipe <span>→</span></Link>
         </div>
         {searchQuery && <p className="search-summary">Search results for <strong>&quot;{searchQuery}&quot;</strong></p>}
@@ -90,7 +90,7 @@ function RecipesPage({ savedRecipes, onToggleSave }) {
           <small>A recipe appears when it contains any one of the ingredients you add.</small>
         </form>
         {error && <p className="api-note">Community recipes could not load: {error}</p>}
-        <h3 className="content-subheading">Editorial favourites</h3>
+        <h3 className="content-subheading">From the Nourish kitchen</h3>
         <div className="recipe-grid">
           {filteredEditorialRecipes.map((recipe) => (
             <RecipeCard

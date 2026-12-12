@@ -28,8 +28,8 @@ function AuthPage({ mode = 'signin', onAuthenticated, googleEnabled }) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <p className="eyebrow">{isSignUp ? 'Welcome to Nourish' : 'Welcome back'}</p>
-        <h1>{isSignUp ? 'Create your account.' : 'Sign in to your account.'}</h1>
+        <p className="eyebrow">{isSignUp ? 'New to Nourish?' : 'Welcome back to Nourish'}</p>
+        <h1>{isSignUp ? 'Join the Nourish community' : 'Sign in to Nourish'}</h1>
         {error && <p className="auth-error">{error}</p>}
         <form onSubmit={handleSubmit}>
           {isSignUp && <input required placeholder="Your name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />}

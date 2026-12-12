@@ -5,15 +5,20 @@ import { blogPosts } from '../data/content';
 import BackButton from '../components/BackButton';
 import { getBlog } from '../services/recipeApi';
 
-function BlogPostPage({ posts: suppliedPosts }) {
-  const { id } = useParams();
+function BlogPost({ id, posts: suppliedPosts }) {
   const post = [...(suppliedPosts || []), ...blogPosts].find((item) => String(item.id || item._id) === id);
   const [loadedPost, setLoadedPost] = useState(post);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (post) return;
-    getBlog(id).then(setLoadedPost).catch((loadError) => setError(loadError.message));
+    let active = true;
+    getBlog(id).then((result) => {
+      if (active) setLoadedPost(result);
+    }).catch((loadError) => {
+      if (active) setError(loadError.message);
+    });
+    return () => { active = false; };
   }, [id, post]);
 
   if (!loadedPost) {
@@ -29,7 +34,7 @@ function BlogPostPage({ posts: suppliedPosts }) {
           <p className="eyebrow"><CreatorByline item={loadedPost} /> · {loadedPost.category}</p>
           <h1>{loadedPost.title}</h1>
           <p className="blog-post-lede">{loadedPost.excerpt}</p>
-          <p>{loadedPost.content || 'Good food does not have to be complicated. A few thoughtful choices, a little preparation, and the freedom to enjoy the process can make everyday eating feel more joyful. Start small, use what you have, and make this idea your own.'}</p>
+          {loadedPost.content && <p>{loadedPost.content}</p>}
           <Link className="text-link" to="/blog">More from the journal <span>→</span></Link>
         </article>
       </section>
@@ -37,4 +42,7 @@ function BlogPostPage({ posts: suppliedPosts }) {
   );
 }
 
-export default BlogPostPage;
+export default function BlogPostPage(props) {
+  const { id } = useParams();
+  return <BlogPost key={id} id={id} {...props} />;
+}

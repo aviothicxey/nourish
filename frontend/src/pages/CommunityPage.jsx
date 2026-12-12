@@ -68,12 +68,12 @@ function CommunityPage({ auth }) {
     <main className="community-page">
       <section className="community-hero">
         <p className="eyebrow">Nourish community</p>
-        <h1>Cook together, learn together.</h1>
-        <p>Follow recipe creators, join their kitchen broadcasts, and ask questions directly on every recipe.</p>
+        <h1>Find your people in the kitchen.</h1>
+        <p>Follow cooks you want to hear from, then join their broadcast groups for kitchen updates and conversations.</p>
       </section>
       <section className="community-content">
         <div>
-          <p className="eyebrow">Creators to follow</p>
+          <p className="eyebrow">Browse broadcast hosts</p>
           <form className="community-search" onSubmit={handleSearch}><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search creators..." /><button className="pill-button pill-button--green" type="submit">Search</button></form>
           {error && <p className="api-note">{error}</p>}
           <div className="creator-list">
@@ -96,7 +96,7 @@ function CommunityPage({ auth }) {
             <>
               <p className="eyebrow">Broadcast channel</p>
               <h2>{channel.channel.name}</h2>
-              <p>{channel.channel.description || 'A place to share cooking notes and ask questions.'}</p>
+              <p>{channel.channel.description || 'Share what you are cooking or ask the group for advice.'}</p>
               <div className="channel-messages">
                 {channel.messages.map((item) => <p key={item._id}><strong>{item.authorId.name}</strong> {item.text}</p>)}
               </div>

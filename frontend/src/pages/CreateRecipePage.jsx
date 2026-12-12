@@ -77,13 +77,13 @@ function CreateRecipePage({ auth, onCreated, isEditing = false }) {
   return (
     <main className="create-page">
       <section className="create-card">
-        <p className="eyebrow">Your community contribution</p>
-        <h1>{isEditing ? 'Edit your recipe.' : 'Share a recipe.'}</h1>
+        <p className="eyebrow">From your kitchen</p>
+        <h1>{isEditing ? 'Update your recipe' : 'Share what you cook'}</h1>
         <p className="create-intro">{isEditing ? 'Update your recipe and keep the community up to date.' : 'Tell the community how you make something delicious. Put each ingredient and step on its own line.'}</p>
         {error && <p className="auth-error">{error}</p>}
         <form onSubmit={handleSubmit}>
           <input required placeholder="Recipe title" value={form.title} onChange={(event) => update('title', event.target.value)} />
-          <textarea required placeholder="What makes this recipe special?" value={form.description} onChange={(event) => update('description', event.target.value)} />
+          <textarea required placeholder="When do you make this dish?" value={form.description} onChange={(event) => update('description', event.target.value)} />
           <div className="form-row"><input required placeholder="Cuisine (e.g. Indian)" value={form.cuisine} onChange={(event) => update('cuisine', event.target.value)} /><input required type="number" min="1" placeholder="Minutes" value={form.cookTime} onChange={(event) => update('cookTime', event.target.value)} /><input required type="number" min="1" placeholder="Servings" value={form.servings} onChange={(event) => update('servings', event.target.value)} /></div>
           <label className="upload-field">Recipe photo
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} disabled={isUploading} />

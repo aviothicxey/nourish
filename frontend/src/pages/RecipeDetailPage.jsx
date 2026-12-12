@@ -100,7 +100,7 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
           <div className="detail-intro__art detail-intro__art--subtle" aria-hidden="true">🥨</div>
           <h1>{recipe.title}</h1>
           <p><CreatorByline item={recipe} /></p>
-          <p>{recipe.description || 'A Nourish community recipe made for sharing.'}</p>
+          <p>{recipe.description || 'Shared by the Nourish community.'}</p>
           <div className="detail-actions">
             <button className="detail-save-button" type="button" onClick={() => onToggleSave(recipe)}>
               {isSaved ? 'Saved Recipe' : 'Save Recipe'}
@@ -116,19 +116,19 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
           <span className="detail-badge">Made<br />with love</span>
         </div>
         <div className="detail-ingredients">
-          <p className="eyebrow">What you need</p>
+          <p className="eyebrow">Before you cook</p>
           <h2>Ingredients</h2>
           <ul>{ingredients.length ? ingredients.map((item, index) => <li key={index}>{item.qty} {item.unit} {item.name}</li>) : <li>Use your favourite fresh ingredients and make it your own.</li>}</ul>
         </div>
         
       </section>
       <section className="detail-method">
-        <p className="eyebrow">Take your time</p>
+        <p className="eyebrow">At the stove</p>
         <h2>How to make it</h2>
         <ol>{steps.length ? steps.map((step, index) => <li key={index}><span>{String(index + 1).padStart(2, '0')}</span>{step.text || step}</li>) : <li>Follow along and enjoy the process.</li>}</ol>
       </section>
       <section className="recipe-comments">
-        <p className="eyebrow">Cook together</p>
+        <p className="eyebrow">Recipe discussion</p>
         <h2>Questions & answers</h2>
         {commentError && <p className="api-note" role="alert">Comments could not be loaded: {commentError}</p>}
         {!isEditorial && auth && <form className="comment-form" onSubmit={handleComment}>

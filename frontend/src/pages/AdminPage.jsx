@@ -50,7 +50,7 @@ function AdminPage({ auth, onAuthenticated }) {
       <main className="admin-page admin-page--dashboard">
         <section className="admin-dashboard">
           <div className="admin-dashboard__heading">
-            <div><p className="eyebrow">Nourish administration</p><h1>Keep the community in good hands.</h1></div>
+            <div><p className="eyebrow">Nourish administration</p><h1>Manage Nourish content and accounts.</h1></div>
             <p>Publish, hide, or remove content and member accounts from one place.</p>
           </div>
           {error && <p className="auth-error">{error}</p>}
@@ -95,7 +95,7 @@ function AdminPage({ auth, onAuthenticated }) {
   return (
     <main className="admin-page">
       <section className="admin-card">
-        <p className="eyebrow">Restricted area</p><h1>Admin sign in.</h1>
+        <p className="eyebrow">Nourish administration</p><h1>Admin sign in.</h1>
         {error && <p className="auth-error">{error}</p>}
         <form onSubmit={handleSubmit}>
           <label htmlFor="admin-email">Admin email</label>

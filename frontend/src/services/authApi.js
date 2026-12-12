@@ -12,7 +12,7 @@ export async function getClerkSession(getToken, signal) {
     signal,
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Unable to load your DishCircle account.');
+  if (!response.ok) throw new Error(result.message || 'Unable to load your Nourish account.');
   return result.user;
 }
 
