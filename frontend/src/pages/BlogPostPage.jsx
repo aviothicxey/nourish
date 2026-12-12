@@ -1,3 +1,4 @@
+import CreatorByline from '../components/CreatorByline';
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { blogPosts } from '../data/content';
@@ -25,7 +26,7 @@ function BlogPostPage({ posts: suppliedPosts }) {
       <section className="blog-post-page">
         <img src={loadedPost.image} alt="" />
         <article>
-          <p className="eyebrow">{loadedPost.contentType === 'editorial' ? 'Editorial' : `By ${loadedPost.authorId?.name || 'Community member'}`} · {loadedPost.category}</p>
+          <p className="eyebrow"><CreatorByline item={loadedPost} /> · {loadedPost.category}</p>
           <h1>{loadedPost.title}</h1>
           <p className="blog-post-lede">{loadedPost.excerpt}</p>
           <p>{loadedPost.content || 'Good food does not have to be complicated. A few thoughtful choices, a little preparation, and the freedom to enjoy the process can make everyday eating feel more joyful. Start small, use what you have, and make this idea your own.'}</p>

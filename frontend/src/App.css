@@ -1,5 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
+.creator-link { text-decoration: underline; text-underline-offset: 0.2em; }
+.creator-profile__header { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.creator-profile__tabs { display: flex; gap: 1rem; margin: 1.5rem 0; border-bottom: 1px solid #d9dfd2; }
+.creator-profile__tabs button { padding: 0.75rem 1rem; background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.creator-profile__tabs button[aria-pressed="true"] { border-bottom-color: #355835; font-weight: 700; }
+
 :root {
   --orange: #ff4a16;
   --cream: #fff6e5;

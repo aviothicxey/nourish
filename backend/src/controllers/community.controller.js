@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const BlogPost = require('../models/BlogPost');
 const Recipe = require('../models/Recipe');
 const Comment = require('../models/Comment');
 const BroadcastChannel = require('../models/BroadcastChannel');
@@ -12,6 +13,24 @@ function validId(id) {
 
 function publicUser(user) {
     return { id: user._id, name: user.name, bio: user.bio, avatarUrl: user.avatarUrl };
+}
+
+async function getPublicProfile(req, res, next) {
+    try {
+        const { id } = req.params;
+        if (!validId(id)) return res.status(404).json({ message: 'Creator not found' });
+        const user = await User.findOne({ _id: id, status: { $ne: 'hidden' } })
+            .select('name bio avatarUrl followers');
+        if (!user) return res.status(404).json({ message: 'Creator not found' });
+        const filter = { authorId: id, status: { $ne: 'hidden' } };
+        const [recipes, blogs] = await Promise.all([
+            Recipe.find(filter).sort({ createdAt: -1, _id: -1 }),
+            BlogPost.find(filter).sort({ createdAt: -1, _id: -1 }).select('-content')
+        ]);
+        return res.json({ user: publicUser(user), followerCount: user.followers.length, following: (req.user?.following || []).some((creatorId) => String(creatorId) === id), recipes, blogs });
+    } catch (error) {
+        return next(error);
+    }
 }
 
 async function listCreators(req, res, next) {
@@ -236,6 +255,7 @@ async function markNotificationsRead(req, res, next) {
 }
 
 module.exports = {
+    getPublicProfile,
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };

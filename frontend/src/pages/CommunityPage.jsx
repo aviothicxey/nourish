@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getChannel, getCreators, getOwnChannel, postChannelMessage, searchCreators, toggleFollow } from '../services/recipeApi';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 function CommunityPage({ auth }) {
   const [creators, setCreators] = useState([]);
@@ -81,8 +81,9 @@ function CommunityPage({ auth }) {
               <article className={`creator-card ${selected?.id === creator.id ? 'creator-card--active' : ''}`} key={creator.id}>
                 <button type="button" className="creator-card__info" onClick={() => chooseCreator(creator)}>
                   <span className="user-avatar">{creator.name.charAt(0).toUpperCase()}</span>
-                  <span><strong>{creator.name}</strong><small>{creator.followerCount} followers</small></span>
+                  <span><small>Open broadcast</small></span>
                 </button>
+                <div><Link className="creator-link" to={`/creators/${creator.id}`}>{creator.name}</Link><p>{creator.followerCount} followers</p></div>
                 <button type="button" className="pill-button pill-button--green" disabled={creator.isOwner} onClick={() => handleFollow(creator)}>
                   {creator.isOwner ? 'Your group' : creator.following ? 'Following' : 'Follow'}
                 </button>
