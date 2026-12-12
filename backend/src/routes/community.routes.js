@@ -1,7 +1,7 @@
 const express = require('express');
 const requireAuth = require('../middleware/auth');
 const {
-    getPublicProfile, listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
+    getPublicProfile, getHomeFeed, listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment
     , listNotifications, markNotificationsRead
 } = require('../controllers/community.controller');
@@ -10,6 +10,7 @@ const router = express.Router();
 
 const authenticateViewer = (req, res, next) => req.get('Authorization') ? requireAuth(req, res, next) : next();
 
+router.get('/feed', authenticateViewer, getHomeFeed);
 router.get('/creators/:id', authenticateViewer, getPublicProfile);
 router.get('/creators', requireAuth, listCreators);
 router.get('/notifications', requireAuth, listNotifications);

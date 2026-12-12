@@ -4,7 +4,7 @@ import { getRecipes } from '../services/recipeApi';
 import { editorialRecipes } from '../data/content';
 import RecipeCard from '../components/RecipeCard';
 
-function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
+function LandingPage({ savedRecipes, onToggleSave }) {
   const [recipes, setRecipes] = useState([]);
   const [error, setError] = useState('');
 
@@ -21,19 +21,7 @@ function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
   }, []);
 
   const allRecipes = recipes.length ? recipes : editorialRecipes;
-  const normalizedQuery = searchQuery.toLowerCase();
-  const displayedRecipes = allRecipes
-    .filter((recipe) => {
-      const searchableText = [
-        recipe.title,
-        recipe.category,
-        recipe.cuisine,
-        recipe.description,
-        ...(recipe.tags || []),
-      ].filter(Boolean).join(' ').toLowerCase();
-      return searchableText.includes(normalizedQuery);
-    })
-    .slice(0, 4);
+  const displayedRecipes = allRecipes.slice(0, 4);
 
   return (
     <main id="top">
@@ -68,7 +56,6 @@ function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
           <Link className="text-link" to="/recipes">View all recipes <span>→</span></Link>
         </div>
         {error && <p className="api-note">Showing our favourites while recipes load: {error}</p>}
-        {searchQuery && <p className="search-summary">Search results for <strong>&quot;{searchQuery}&quot;</strong></p>}
         {displayedRecipes.length ? (
           <div className="recipe-grid">{displayedRecipes.map((recipe, index) => <RecipeCard key={recipe._id || recipe.id || index} recipe={recipe} isSaved={savedRecipes.some((saved) => (saved._id || saved.id) === (recipe._id || recipe.id))} onToggleSave={onToggleSave} />)}</div>
         ) : (
@@ -89,4 +76,4 @@ function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
   );
 }
 
-export default HomePage;
+export default LandingPage;

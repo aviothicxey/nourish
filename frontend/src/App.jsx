@@ -10,7 +10,8 @@ import CommunityPage from './pages/CommunityPage';
 import BlogPostPage from './pages/BlogPostPage';
 import CreateBlogPage from './pages/CreateBlogPage';
 import CreateRecipePage from './pages/CreateRecipePage';
-import HomePage from './pages/HomePage';
+import LandingPage from './pages/LandingPage';
+import HomeFeedPage from './pages/HomeFeedPage';
 import PublicProfilePage from './pages/PublicProfilePage';
 import ProfilePage from './pages/ProfilePage';
 import RecipesPage from './pages/RecipesPage';
@@ -34,7 +35,6 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
       return [];
     }
   });
-  const [searchQuery, setSearchQuery] = useState('');
   const [communityRecipes, setCommunityRecipes] = useState([]);
   const [communityBlogPosts, setCommunityBlogPosts] = useState([]);
 
@@ -103,13 +103,13 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
     <BrowserRouter>
       <div className="site-shell">
         <SiteHeader
-          onSearch={setSearchQuery}
           isAuthenticated={Boolean(auth)}
           user={auth?.user}
           token={auth?.token}
         />
         <Routes>
-          <Route path="/" element={<HomePage searchQuery={searchQuery} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
+          <Route path="/" element={<LandingPage savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
+          <Route path="/home" element={<HomeFeedPage key={userId || "guest"} auth={auth} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
           <Route path="/blog" element={<BlogPage isAuthenticated={Boolean(auth)} posts={communityBlogPosts} />} />
           <Route path="/community" element={auth ? <CommunityPage key={userId} auth={auth} /> : signIn} />
           <Route path="/blog/:id" element={<BlogPostPage posts={communityBlogPosts} />} />

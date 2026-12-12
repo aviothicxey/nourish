@@ -33,6 +33,25 @@ async function getPublicProfile(req, res, next) {
     }
 }
 
+async function getHomeFeed(req, res, next) {
+    try {
+        const following = req.user?.following || [];
+        const activeAuthors = { status: { $ne: 'hidden' } };
+        if (following.length) activeAuthors._id = { $in: following };
+        const authors = await User.distinct('_id', activeAuthors);
+        const filter = { authorId: { $in: authors }, status: { $ne: 'hidden' } };
+        const newest = { createdAt: -1, _id: -1 };
+        const recipeOrder = following.length ? newest : { ratingCount: -1, avgRating: -1, ...newest };
+        const [recipes, blogs] = await Promise.all([
+            Recipe.find(filter).populate('authorId', 'name avatarUrl').sort(recipeOrder).limit(24),
+            BlogPost.find(filter).populate('authorId', 'name avatarUrl').select('-content').sort(newest).limit(24)
+        ]);
+        return res.json({ isFollowing: following.length > 0, recipes, blogs });
+    } catch (error) {
+        return next(error);
+    }
+}
+
 async function listCreators(req, res, next) {
     try {
         const search = req.query.search?.trim();
@@ -255,7 +274,7 @@ async function markNotificationsRead(req, res, next) {
 }
 
 module.exports = {
-    getPublicProfile,
+    getPublicProfile, getHomeFeed,
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };
