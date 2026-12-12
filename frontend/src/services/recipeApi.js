@@ -149,11 +149,15 @@ export function getOwnChannel(token) {
   return communityRequest('/channels/me', token);
 }
 
-export function postChannelMessage(creatorId, text, token) {
+export function postChannelMessage(creatorId, text, token, replyTo = null) {
   return communityRequest(`/channels/${creatorId}/messages`, token, {
     method: 'POST',
-    body: JSON.stringify({ text })
+    body: JSON.stringify({ text, replyTo })
   });
+}
+
+export function deleteChannelMessage(creatorId, messageId, token) {
+  return communityRequest(`/channels/${creatorId}/messages/${messageId}`, token, { method: 'DELETE' });
 }
 
 export function getComments(recipeId) {
