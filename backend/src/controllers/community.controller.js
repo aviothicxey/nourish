@@ -85,6 +85,12 @@ async function getChannel(req, res, next) {
         if (!channel) return res.status(404).json({ message: 'This creator has not created a broadcast group' });
         const messages = await BroadcastMessage.find({ channelId: channel._id })
             .populate('authorId', 'name avatarUrl')
+            .populate('recipeId', 'title slug coverUrl')
+            .populate({
+                path: 'replyTo',
+                select: 'text authorId recipeId',
+                populate: { path: 'authorId', select: 'name' }
+            })
             .sort({ createdAt: -1 })
             .limit(50);
         return res.json({ channel, messages: messages.reverse() });
@@ -135,21 +141,81 @@ async function updateChannel(req, res, next) {
 
 async function postMessage(req, res, next) {
     try {
-        if (!validId(req.params.creatorId)) return res.status(400).json({ message: 'Invalid creator id' });
-        const text = req.body.text?.trim();
-        if (!text || text.length > 1000) return res.status(400).json({ message: 'Message must be between 1 and 1000 characters' });
+        if (!validId(req.params.creatorId)) {
+            return res.status(400).json({ message: 'Invalid creator id' });
+        }
+
+        const text = req.body.text?.trim() || '';
+        const recipeId = req.body.recipeId || null;
+        const replyToId = req.body.replyTo || null;
+
+        if (!text && !recipeId) {
+            return res.status(400).json({ message: 'Message text or recipe is required' });
+        }
+        if (text.length > 1000) {
+            return res.status(400).json({ message: 'Message must be 1000 characters or fewer' });
+        }
+
         const channel = await BroadcastChannel.findOne({ ownerId: req.params.creatorId });
-        if (!channel) return res.status(404).json({ message: 'Broadcast channel not found' });
-        const isOwner = String(channel.ownerId) === String(req.user._id);
-        if (!isOwner && !(req.user.following || []).some((id) => id.equals(channel.ownerId))) {
+        if (!channel) {
+            return res.status(404).json({ message: 'Broadcast channel not found' });
+        }
+
+        const userIdStr = String(req.user._id);
+        const isOwner = String(channel.ownerId) === userIdStr;
+        const isFollowing = (req.user.following || []).some((id) => id.equals(channel.ownerId));
+
+        if (!isOwner && !isFollowing) {
             return res.status(403).json({ message: 'Follow this creator to join their broadcast channel' });
         }
-        const since = new Date(Date.now() - channel.windowSeconds * 1000);
-        const sent = await BroadcastMessage.countDocuments({ channelId: channel._id, authorId: req.user._id, createdAt: { $gte: since } });
-        if (!isOwner && sent >= channel.messageLimit) {
-            return res.status(429).json({ message: `Message limit reached. Try again after ${channel.windowSeconds} seconds.` });
+
+        // Only the broadcast group owner can share recipes/posts
+        if (recipeId) {
+            if (!isOwner) {
+                return res.status(403).json({ message: 'Only the broadcast group owner can share recipes' });
+            }
+            if (!validId(recipeId)) {
+                return res.status(400).json({ message: 'Invalid recipe id' });
+            }
+            const recipeExists = await Recipe.exists({ _id: recipeId, status: { $ne: 'hidden' } });
+            if (!recipeExists) {
+                return res.status(404).json({ message: 'Recipe not found' });
+            }
         }
-        const message = await BroadcastMessage.create({ channelId: channel._id, authorId: req.user._id, text });
+
+        // Validate reply target belongs to this channel
+        let validReplyTo = null;
+        if (replyToId) {
+            if (!validId(replyToId)) {
+                return res.status(400).json({ message: 'Invalid reply message id' });
+            }
+            const parentMsg = await BroadcastMessage.findOne({ _id: replyToId, channelId: channel._id });
+            if (!parentMsg) {
+                return res.status(404).json({ message: 'Reply target message not found in this channel' });
+            }
+            validReplyTo = parentMsg._id;
+        }
+
+        const since = new Date(Date.now() - channel.windowSeconds * 1000);
+        const sent = await BroadcastMessage.countDocuments({
+            channelId: channel._id,
+            authorId: req.user._id,
+            createdAt: { $gte: since }
+        });
+        if (!isOwner && sent >= channel.messageLimit) {
+            return res.status(429).json({
+                message: `Message limit reached. Try again after ${channel.windowSeconds} seconds.`
+            });
+        }
+
+        const message = await BroadcastMessage.create({
+            channelId: channel._id,
+            authorId: req.user._id,
+            text,
+            recipeId: isOwner ? recipeId : null,
+            replyTo: validReplyTo
+        });
+
         if (!isOwner) {
             await Notification.create({
                 recipientId: channel.ownerId,
@@ -158,7 +224,18 @@ async function postMessage(req, res, next) {
                 text: `${req.user.name} sent a message in your broadcast group`
             });
         }
-        return res.status(201).json(await message.populate('authorId', 'name avatarUrl'));
+
+        await message.populate([
+            { path: 'authorId', select: 'name avatarUrl' },
+            { path: 'recipeId', select: 'title slug coverUrl' },
+            {
+                path: 'replyTo',
+                select: 'text authorId recipeId',
+                populate: { path: 'authorId', select: 'name' }
+            }
+        ]);
+
+        return res.status(201).json(message);
     } catch (error) {
         return next(error);
     }
@@ -234,8 +311,40 @@ async function markNotificationsRead(req, res, next) {
         return next(error);
     }
 }
+async function deleteMessage(req, res, next) {
+    try {
+        const { creatorId, messageId } = req.params;
+        if (!validId(creatorId) || !validId(messageId)) {
+            return res.status(400).json({ message: 'Invalid id' });
+        }
+
+        const channel = await BroadcastChannel.findOne({ ownerId: creatorId });
+        if (!channel) {
+            return res.status(404).json({ message: 'Broadcast channel not found' });
+        }
+
+        const message = await BroadcastMessage.findOne({ _id: messageId, channelId: channel._id });
+        if (!message) {
+            return res.status(404).json({ message: 'Message not found' });
+        }
+
+        const userIdStr = String(req.user._id);
+        const isAuthor = String(message.authorId) === userIdStr;
+        const isOwner = String(channel.ownerId) === userIdStr;
+        const isChannelAdmin = (channel.admins || []).some((adminId) => String(adminId) === userIdStr);
+
+        if (!isAuthor && !isOwner && !isChannelAdmin) {
+            return res.status(403).json({ message: 'Not allowed to delete this message' });
+        }
+
+        await message.deleteOne();
+        return res.status(200).json({ deletedId: message._id });
+    } catch (error) {
+        return next(error);
+    }
+}
 
 module.exports = {
-    listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
+    listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage, deleteMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };

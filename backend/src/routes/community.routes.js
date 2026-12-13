@@ -2,7 +2,7 @@ const express = require('express');
 const requireAuth = require('../middleware/auth');
 const {
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
-    listComments, createComment
+    listComments, createComment, deleteMessage
     , listNotifications, markNotificationsRead
 } = require('../controllers/community.controller');
 
@@ -19,5 +19,6 @@ router.put('/channel', requireAuth, updateChannel);
 router.post('/channels/:creatorId/messages', requireAuth, postMessage);
 router.get('/recipes/:recipeId/comments', listComments);
 router.post('/recipes/:recipeId/comments', requireAuth, createComment);
+router.delete('/channels/:creatorId/messages/:messageId', requireAuth, deleteMessage);
 
 module.exports = router;

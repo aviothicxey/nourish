@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { editorialRecipes } from '../data/content';
 import BackButton from '../components/BackButton';
-import { createComment, getComments, getRecipe } from '../services/recipeApi';
+import { createComment, getComments, getRecipe, sendBroadcastMessage } from '../services/recipeApi';
 
 function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
   const { id } = useParams();
@@ -14,6 +14,59 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
   const [commentText, setCommentText] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [replyText, setReplyText] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
+  const [sharingGroup, setSharingGroup] = useState(false);
+
+  function handleShareWhatsApp() {
+    const shareUrl = window.location.href;
+    const text = encodeURIComponent(`Check out this recipe: ${recipe.title}\n${shareUrl}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+    setShareOpen(false);
+  }
+
+  async function handleShareInstagram() {
+    const shareUrl = window.location.href;
+    const text = `Check out this recipe: ${recipe.title} - ${shareUrl}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareStatus('Recipe link copied! Paste it in Instagram DM or Story.');
+    } catch {
+      setShareStatus(`Copy this link for Instagram: ${shareUrl}`);
+    }
+    window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+    setShareOpen(false);
+  }
+
+  async function handleShareBroadcastGroup() {
+    if (!auth?.token || !auth?.user?.id) {
+      setShareStatus('Sign in to share recipes to your broadcast group.');
+      return;
+    }
+    if (!recipe?._id) {
+      setShareStatus('Editorial recipes cannot be attached as database cards yet.');
+      return;
+    }
+
+    try {
+      setSharingGroup(true);
+      setShareStatus('');
+      await sendBroadcastMessage(
+        auth.user.id,
+        {
+          text: `Shared a recipe: ${recipe.title}`,
+          recipeId: recipe._id,
+        },
+        auth.token
+      );
+      setShareStatus('Shared to your broadcast group!');
+      setShareOpen(false);
+    } catch (err) {
+      setShareStatus(err.message || 'Could not share to your broadcast group.');
+    } finally {
+      setSharingGroup(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -100,10 +153,68 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
           <h1>{recipe.title}</h1>
           <p>{recipe.description || 'A Nourish community recipe made for sharing.'}</p>
           <div className="detail-actions">
+            {shareStatus && (
+              <p className="api-note">
+                {shareStatus}{' '}
+                {shareStatus.includes('broadcast group!') && (
+                  <Link to="/community?mine=1">Open group →</Link>
+                )}
+              </p>
+            )}
             <button className="detail-save-button" type="button" onClick={() => onToggleSave(recipe)}>
               {isSaved ? 'Saved Recipe' : 'Save Recipe'}
             </button>
             {canEdit && <Link className="detail-edit-link" to={`/recipes/${recipe._id}/edit`}>Edit recipe <span>→</span></Link>}
+            <div className="detail-share" style={{ position: 'relative', display: 'inline-block' }}>
+              <button
+                className="detail-save-button"
+                type="button"
+                onClick={() => {
+                  setShareOpen((prev) => !prev);
+                  setShareStatus('');
+                }}
+              >
+                Share Recipe
+              </button>
+
+              {shareOpen && (
+                <div
+                  className="share-dropdown"
+                  style={{
+                    position: 'absolute',
+                    top: '110%',
+                    left: 0,
+                    zIndex: 20,
+                    minWidth: '220px',
+                    padding: '0.5rem',
+                    borderRadius: '12px',
+                    background: '#fff',
+                    border: '1px solid rgba(0,0,0,0.12)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.35rem',
+                  }}
+                >
+                  <button type="button" className="pill-button" onClick={handleShareWhatsApp}>
+                    Share on WhatsApp
+                  </button>
+                  <button type="button" className="pill-button" onClick={handleShareInstagram}>
+                    Share on Instagram
+                  </button>
+                  {auth?.token && recipe?._id && (
+                    <button
+                      type="button"
+                      className="pill-button pill-button--green"
+                      disabled={sharingGroup}
+                      onClick={handleShareBroadcastGroup}
+                    >
+                      {sharingGroup ? 'Sharing...' : 'Share to Broadcast Group'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
         <div className="detail-intro__art" aria-hidden="true">🥨</div>
@@ -118,7 +229,7 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
           <h2>Ingredients</h2>
           <ul>{ingredients.length ? ingredients.map((item, index) => <li key={index}>{item.qty} {item.unit} {item.name}</li>) : <li>Use your favourite fresh ingredients and make it your own.</li>}</ul>
         </div>
-        
+
       </section>
       <section className="detail-method">
         <p className="eyebrow">Take your time</p>

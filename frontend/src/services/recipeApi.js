@@ -152,9 +152,29 @@ export function getComments(recipeId) {
   return communityRequest(`/recipes/${recipeId}/comments`);
 }
 
+
 export function createComment(recipeId, text, token, parentId = null) {
   return communityRequest(`/recipes/${recipeId}/comments`, token, {
     method: 'POST',
     body: JSON.stringify({ text, parentId })
+  });
+}
+export function updateChannelSettings(settings, token) {
+  return communityRequest('/channel', token, {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  });
+}
+
+export function deleteChannelMessage(creatorId, messageId, token) {
+  return communityRequest(`/channels/${creatorId}/messages/${messageId}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export function sendBroadcastMessage(creatorId, { text = '', recipeId = null, replyTo = null }, token) {
+  return communityRequest(`/channels/${creatorId}/messages`, token, {
+    method: 'POST',
+    body: JSON.stringify({ text, recipeId, replyTo }),
   });
 }
