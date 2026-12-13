@@ -79,8 +79,17 @@ export async function getBlogs() {
   return readApiResponse(response, 'Failed to load community blogs');
 }
 
-export async function getBlog(id) {
-  const response = await fetch(`${API_URL}/api/blogs/${id}`);
+export async function getMyBlogs(token) {
+  const response = await fetch(`${API_URL}/api/blogs/mine`, {
+    headers: await getAuthHeader(token),
+  });
+  return readApiResponse(response, 'Failed to load your blog posts');
+}
+
+export async function getBlog(id, token) {
+  const response = await fetch(`${API_URL}/api/blogs/${id}`, {
+    headers: token ? await getAuthHeader(token) : {},
+  });
   return readApiResponse(response, 'Failed to load blog post');
 }
 
@@ -91,6 +100,23 @@ export async function createBlog(post, token) {
     body: JSON.stringify(post),
   });
   return readApiResponse(response, 'Failed to publish blog post');
+}
+
+export async function updateBlog(id, changes, token) {
+  const response = await fetch(`${API_URL}/api/blogs/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...await getAuthHeader(token) },
+    body: JSON.stringify(changes),
+  });
+  return readApiResponse(response, 'Failed to update blog post');
+}
+
+export async function deleteBlog(id, token) {
+  const response = await fetch(`${API_URL}/api/blogs/${id}`, {
+    method: 'DELETE',
+    headers: await getAuthHeader(token),
+  });
+  return readApiResponse(response, 'Failed to delete blog post');
 }
 
 async function communityRequest(path, token, options = {}) {

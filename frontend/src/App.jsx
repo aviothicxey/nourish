@@ -15,7 +15,7 @@ import ProfilePage from './pages/ProfilePage';
 import RecipesPage from './pages/RecipesPage';
 import RecipeDetailPage from './pages/RecipeDetailPage';
 import StoryPage from './pages/StoryPage';
-import { getBlogs, getRecipes } from './services/recipeApi';
+import { getRecipes } from './services/recipeApi';
 
 function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut, onClerkProfileUpdated }) {
   const [passwordAuth, setAuth] = useState(() => {
@@ -35,11 +35,9 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [communityRecipes, setCommunityRecipes] = useState([]);
-  const [communityBlogPosts, setCommunityBlogPosts] = useState([]);
 
   useEffect(() => {
     getRecipes().then((result) => setCommunityRecipes(result.data || result)).catch(() => {});
-    getBlogs().then((result) => setCommunityBlogPosts(result.data || result)).catch(() => {});
   }, []);
 
   function handleAuthenticated(result) {
@@ -77,13 +75,8 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
     setCommunityRecipes((current) => [recipe, ...current.filter((item) => item._id !== recipe._id)]);
   }
 
-  function handleBlogCreated(post) {
-    setCommunityBlogPosts((current) => [post, ...current.filter((item) => item._id !== post._id)]);
-  }
-
   const userId = auth?.user?._id || auth?.user?.id;
   const myRecipes = communityRecipes.filter((recipe) => String(recipe.authorId?._id || recipe.authorId) === String(userId));
-  const userBlogPosts = communityBlogPosts.filter((post) => String(post.authorId?._id || post.authorId) === String(userId));
 
   const signIn = clerkSignedIn ? (
     <main className="auth-page">
@@ -109,16 +102,17 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
         />
         <Routes>
           <Route path="/" element={<HomePage searchQuery={searchQuery} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
-          <Route path="/blog" element={<BlogPage isAuthenticated={Boolean(auth)} posts={communityBlogPosts} />} />
+          <Route path="/blog" element={<BlogPage isAuthenticated={Boolean(auth)} />} />
           <Route path="/community" element={auth ? <CommunityPage key={userId} auth={auth} /> : signIn} />
-          <Route path="/blog/:id" element={<BlogPostPage posts={communityBlogPosts} />} />
+          <Route path="/blog/:id/edit" element={auth ? <CreateBlogPage key={userId} auth={auth} isEditing /> : signIn} />
+          <Route path="/blog/:id" element={<BlogPostPage auth={auth} />} />
           <Route path="/recipes" element={<RecipesPage savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
           <Route path="/recipes/:id/edit" element={auth ? <CreateRecipePage auth={auth} isEditing onCreated={handleRecipeCreated} /> : signIn} />
           <Route path="/recipes/:id" element={<RecipeDetailPage auth={auth} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
           <Route path="/story" element={<StoryPage />} />
           <Route path="/admin" element={clerkSignedIn && !auth ? signIn : <AdminPage key={userId} auth={auth} onAuthenticated={handleAuthenticated} />} />
           <Route path="/create-recipe" element={auth ? <CreateRecipePage auth={auth} onCreated={handleRecipeCreated} /> : signIn} />
-          <Route path="/create-blog" element={auth ? <CreateBlogPage auth={auth} onCreated={handleBlogCreated} /> : signIn} />
+          <Route path="/create-blog" element={auth ? <CreateBlogPage key={userId} auth={auth} /> : signIn} />
           <Route path="/signin" element={auth ? <Navigate to="/profile" replace /> : signIn} />
           <Route path="/signup" element={auth ? <Navigate to="/profile" replace /> : clerkSignedIn ? signIn : <AuthPage mode="signup" googleEnabled={googleEnabled} onAuthenticated={setAuth} />} />
           {googleEnabled && (
@@ -135,7 +129,7 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
               )} />
             </>
           )}
-          <Route path="/profile" element={auth ? <ProfilePage key={userId} auth={auth} savedRecipes={savedRecipes} myRecipes={myRecipes} blogPosts={userBlogPosts} onToggleSave={handleToggleSave} onLogout={handleLogout} onProfileUpdated={handleProfileUpdated} /> : signIn} />
+          <Route path="/profile" element={auth ? <ProfilePage key={userId} auth={auth} savedRecipes={savedRecipes} myRecipes={myRecipes} onToggleSave={handleToggleSave} onLogout={handleLogout} onProfileUpdated={handleProfileUpdated} /> : signIn} />
         </Routes>
         <SiteFooter isAuthenticated={Boolean(auth)} />
       </div>

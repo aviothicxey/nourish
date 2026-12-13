@@ -26,7 +26,8 @@ async function listResource(req, res, next) {
         if (!Model) return;
         const projection = req.params.resource === 'users' ? '-passwordHash' : undefined;
         const defaultStatus = req.params.resource === 'users' ? 'active' : 'published';
-        const records = await Model.find({}).select(projection).sort({ createdAt: -1 }).limit(200);
+        const filter = req.params.resource === 'blogs' ? { status: { $ne: 'archived' } } : {};
+        const records = await Model.find(filter).select(projection).sort({ createdAt: -1 }).limit(200);
         return res.json(records.map((record) => {
             const item = record.toObject();
             return { ...item, status: item.status || defaultStatus };
@@ -45,7 +46,9 @@ async function updateResourceStatus(req, res, next) {
         if (!statusValues[resource].includes(req.body.status)) {
             return res.status(400).json({ message: `Status must be one of: ${statusValues[resource].join(', ')}` });
         }
-        const updated = await Model.findByIdAndUpdate(id, { status: req.body.status }, { new: true, runValidators: true }).select('-passwordHash');
+        const filter = { _id: id };
+        if (resource === 'blogs') filter.status = { $ne: 'archived' };
+        const updated = await Model.findOneAndUpdate(filter, { status: req.body.status }, { returnDocument: 'after', runValidators: true }).select('-passwordHash');
         if (!updated) return res.status(404).json({ message: 'Resource not found' });
         return res.json(updated);
     } catch (error) {
@@ -66,7 +69,9 @@ async function deleteResource(req, res, next) {
             const user = await User.findById(id).select('clerkUserId');
             if (user?.clerkUserId) await clerkClient.users.banUser(user.clerkUserId);
         }
-        const deleted = await Model.findByIdAndDelete(id);
+        const filter = { _id: id };
+        if (resource === 'blogs') filter.status = { $ne: 'archived' };
+        const deleted = await Model.findOneAndDelete(filter);
         if (!deleted) return res.status(404).json({ message: 'Resource not found' });
         return res.status(204).send();
     } catch (error) {
