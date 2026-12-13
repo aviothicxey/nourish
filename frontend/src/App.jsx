@@ -10,7 +10,8 @@ import CommunityPage from './pages/CommunityPage';
 import BlogPostPage from './pages/BlogPostPage';
 import CreateBlogPage from './pages/CreateBlogPage';
 import CreateRecipePage from './pages/CreateRecipePage';
-import HomePage from './pages/HomePage';
+import LandingPage from './pages/LandingPage';
+import HomeFeedPage from './pages/HomeFeedPage';
 import ProfilePage from './pages/ProfilePage';
 import PublicProfilePage from './pages/PublicProfilePage';
 import RecipesPage from './pages/RecipesPage';
@@ -102,7 +103,8 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
           token={auth?.token}
         />
         <Routes>
-          <Route path="/" element={<HomePage searchQuery={searchQuery} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
+          <Route path="/" element={<LandingPage searchQuery={searchQuery} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
+          <Route path="/home" element={<HomeFeedPage key={userId || 'guest'} auth={auth} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
           <Route path="/blog" element={<BlogPage isAuthenticated={Boolean(auth)} />} />
           <Route path="/community" element={auth ? <CommunityPage key={userId} auth={auth} /> : signIn} />
           <Route path="/blog/:id/edit" element={auth ? <CreateBlogPage key={userId} auth={auth} isEditing /> : signIn} />

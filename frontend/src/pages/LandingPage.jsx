@@ -4,7 +4,7 @@ import { getRecipes } from '../services/recipeApi';
 import { editorialRecipes } from '../data/content';
 import RecipeCard from '../components/RecipeCard';
 
-function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
+function LandingPage({ searchQuery, savedRecipes, onToggleSave }) {
   const [recipes, setRecipes] = useState([]);
   const [error, setError] = useState('');
 
@@ -89,4 +89,4 @@ function HomePage({ searchQuery, savedRecipes, onToggleSave }) {
   );
 }
 
-export default HomePage;
+export default LandingPage;

@@ -132,6 +132,10 @@ async function communityRequest(path, token, options = {}) {
   return readApiResponse(response, 'Community request failed');
 }
 
+export function getHomeFeed(token) {
+  return communityRequest('/feed', token);
+}
+
 export function getPublicProfile(id, token) {
   return communityRequest(`/creators/${encodeURIComponent(id)}`, token);
 }

@@ -7,6 +7,8 @@ const BroadcastChannel = require('../models/BroadcastChannel');
 const BroadcastMessage = require('../models/BroadcastMessage');
 const Notification = require('../models/Notification');
 
+const publicBlogStatus = { $nin: ['hidden', 'archived'] };
+
 function validId(id) {
     return mongoose.Types.ObjectId.isValid(id);
 }
@@ -25,9 +27,29 @@ async function getPublicProfile(req, res, next) {
         const filter = { authorId: id, status: { $ne: 'hidden' } };
         const [recipes, blogs] = await Promise.all([
             Recipe.find(filter).sort({ createdAt: -1, _id: -1 }),
-            BlogPost.find({ ...filter, status: { $nin: ['hidden', 'archived'] } }).sort({ createdAt: -1, _id: -1 }).select('-content')
+            BlogPost.find({ ...filter, status: publicBlogStatus }).sort({ createdAt: -1, _id: -1 }).select('-content')
         ]);
         return res.json({ user: publicUser(user), followerCount: user.followers.length, following: (req.user?.following || []).some((creatorId) => String(creatorId) === id), recipes, blogs });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function getHomeFeed(req, res, next) {
+    try {
+        const following = req.user?.following || [];
+        const activeAuthors = { status: { $ne: 'hidden' } };
+        const followedAuthors = following.length ? await User.distinct('_id', { ...activeAuthors, _id: { $in: following } }) : [];
+        const isFollowing = followedAuthors.length > 0;
+        const authors = isFollowing ? followedAuthors : await User.distinct('_id', activeAuthors);
+        const filter = { authorId: { $in: authors }, status: { $ne: 'hidden' } };
+        const newest = { createdAt: -1, _id: -1 };
+        const recipeOrder = isFollowing ? newest : { ratingCount: -1, avgRating: -1, ...newest };
+        const [recipes, blogs] = await Promise.all([
+            Recipe.find(filter).populate('authorId', 'name avatarUrl').sort(recipeOrder).limit(24),
+            BlogPost.find({ ...filter, status: publicBlogStatus }).populate('authorId', 'name avatarUrl').select('-content').sort(newest).limit(24)
+        ]);
+        return res.json({ isFollowing, recipes, blogs });
     } catch (error) {
         return next(error);
     }
@@ -255,7 +277,7 @@ async function markNotificationsRead(req, res, next) {
 }
 
 module.exports = {
-    getPublicProfile,
+    getPublicProfile, getHomeFeed,
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };
