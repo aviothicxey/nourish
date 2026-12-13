@@ -1,3 +1,4 @@
+import CreatorByline from './CreatorByline';
 import { Link } from 'react-router-dom';
 
 function RecipeCard({ recipe, isSaved = false, onToggleSave }) {
@@ -19,7 +20,7 @@ function RecipeCard({ recipe, isSaved = false, onToggleSave }) {
         </button>
       </div>
       <div className="recipe-card__body">
-        <span>{recipe.contentType === 'editorial' ? 'Editorial' : `By ${recipe.authorId?.name || 'Community member'}`}</span>
+        <span><CreatorByline item={recipe} /></span>
         <h3><Link to={`/recipes/${recipeId}`}>{recipe.title}</Link></h3>
         <p>{recipe.category || recipe.cuisine || 'Recipe'} · {recipe.time || `${recipe.cookTime || 20} min`} · {recipe.difficulty || 'Easy'}</p>
       </div>

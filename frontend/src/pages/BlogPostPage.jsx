@@ -1,3 +1,4 @@
+import CreatorByline from '../components/CreatorByline';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { blogPosts } from '../data/content';
@@ -64,7 +65,7 @@ function BlogPost({ id, auth, userId }) {
       <section className="blog-post-page">
         {loadedPost.image && <img src={loadedPost.image} alt="" />}
         <article>
-          <p className="eyebrow">{loadedPost.contentType === 'editorial' ? 'Editorial' : `By ${loadedPost.authorId?.name || 'Community member'}`} · {loadedPost.category}</p>
+          <p className="eyebrow"><CreatorByline item={loadedPost} /> · {loadedPost.category}</p>
           <h1>{loadedPost.title}</h1>
           {isAuthor && (
             <>

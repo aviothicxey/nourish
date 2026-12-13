@@ -12,6 +12,7 @@ import CreateBlogPage from './pages/CreateBlogPage';
 import CreateRecipePage from './pages/CreateRecipePage';
 import HomePage from './pages/HomePage';
 import ProfilePage from './pages/ProfilePage';
+import PublicProfilePage from './pages/PublicProfilePage';
 import RecipesPage from './pages/RecipesPage';
 import RecipeDetailPage from './pages/RecipeDetailPage';
 import StoryPage from './pages/StoryPage';
@@ -129,6 +130,7 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
               )} />
             </>
           )}
+          <Route path="/creators/:id" element={<PublicProfilePage auth={auth} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />
           <Route path="/profile" element={auth ? <ProfilePage key={userId} auth={auth} savedRecipes={savedRecipes} myRecipes={myRecipes} onToggleSave={handleToggleSave} onLogout={handleLogout} onProfileUpdated={handleProfileUpdated} /> : signIn} />
         </Routes>
         <SiteFooter isAuthenticated={Boolean(auth)} />

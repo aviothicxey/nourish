@@ -1,3 +1,4 @@
+import CreatorByline from '../components/CreatorByline';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { editorialRecipes } from '../data/content';
@@ -98,6 +99,7 @@ function RecipeDetailPage({ auth, savedRecipes, onToggleSave }) {
           </div>
           <div className="detail-intro__art detail-intro__art--subtle" aria-hidden="true">🥨</div>
           <h1>{recipe.title}</h1>
+          <p><CreatorByline item={recipe} /></p>
           <p>{recipe.description || 'A Nourish community recipe made for sharing.'}</p>
           <div className="detail-actions">
             <button className="detail-save-button" type="button" onClick={() => onToggleSave(recipe)}>

@@ -1,5 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
+.creator-link { text-decoration: underline; text-underline-offset: 0.2em; }
+.creator-profile__header { display: flex; align-items: center; gap: clamp(1rem, 4vw, 2.5rem); flex-wrap: wrap; }
+.creator-profile__header h1 { margin: 0 0 .7rem; font: 700 clamp(2.2rem, 5vw, 4rem)/1 'Playfair Display', serif; letter-spacing: -.045em; }
+.creator-profile__tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 2rem 0 1.5rem; border-block: 1px solid rgba(53,20,12,.16); }
+.creator-profile__tabs a { padding: .85rem .75rem; border-bottom: 3px solid transparent; text-align: center; }
+.creator-profile__tabs a:hover, .creator-profile__tabs a[aria-current="page"] { color: var(--green); background: #fffaf0; }
+.creator-profile__tabs a[aria-current="page"] { border-bottom-color: var(--green); font-weight: 700; }
+.creator-profile__tabs span { margin-inline-start: .4rem; font-size: .8em; }
+
 :root {
   --orange: #ff4a16;
   --cream: #fff6e5;
