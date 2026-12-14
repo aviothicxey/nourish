@@ -203,13 +203,6 @@ export function updateChannelSettings(settings, token) {
     body: JSON.stringify(settings),
   });
 }
-
-export function deleteChannelMessage(creatorId, messageId, token) {
-  return communityRequest(`/channels/${creatorId}/messages/${messageId}`, token, {
-    method: 'DELETE',
-  });
-}
-
 export function sendBroadcastMessage(creatorId, { text = '', recipeId = null, replyTo = null }, token) {
   return communityRequest(`/channels/${creatorId}/messages`, token, {
     method: 'POST',
