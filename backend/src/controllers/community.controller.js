@@ -1,10 +1,13 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const BlogPost = require('../models/BlogPost');
 const Recipe = require('../models/Recipe');
 const Comment = require('../models/Comment');
 const BroadcastChannel = require('../models/BroadcastChannel');
 const BroadcastMessage = require('../models/BroadcastMessage');
 const Notification = require('../models/Notification');
+
+const publicBlogStatus = { $nin: ['hidden', 'archived'] };
 
 function validId(id) {
     return mongoose.Types.ObjectId.isValid(id);
@@ -12,6 +15,44 @@ function validId(id) {
 
 function publicUser(user) {
     return { id: user._id, name: user.name, bio: user.bio, avatarUrl: user.avatarUrl };
+}
+
+async function getPublicProfile(req, res, next) {
+    try {
+        const { id } = req.params;
+        if (!validId(id)) return res.status(404).json({ message: 'Creator not found' });
+        const user = await User.findOne({ _id: id, status: { $ne: 'hidden' } })
+            .select('name bio avatarUrl followers');
+        if (!user) return res.status(404).json({ message: 'Creator not found' });
+        const filter = { authorId: id, status: { $ne: 'hidden' } };
+        const [recipes, blogs] = await Promise.all([
+            Recipe.find(filter).sort({ createdAt: -1, _id: -1 }),
+            BlogPost.find({ ...filter, status: publicBlogStatus }).sort({ createdAt: -1, _id: -1 }).select('-content')
+        ]);
+        return res.json({ user: publicUser(user), followerCount: user.followers.length, following: (req.user?.following || []).some((creatorId) => String(creatorId) === id), recipes, blogs });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function getHomeFeed(req, res, next) {
+    try {
+        const following = req.user?.following || [];
+        const activeAuthors = { status: { $ne: 'hidden' } };
+        const followedAuthors = following.length ? await User.distinct('_id', { ...activeAuthors, _id: { $in: following } }) : [];
+        const isFollowing = followedAuthors.length > 0;
+        const authors = isFollowing ? followedAuthors : await User.distinct('_id', activeAuthors);
+        const filter = { authorId: { $in: authors }, status: { $ne: 'hidden' } };
+        const newest = { createdAt: -1, _id: -1 };
+        const recipeOrder = isFollowing ? newest : { ratingCount: -1, avgRating: -1, ...newest };
+        const [recipes, blogs] = await Promise.all([
+            Recipe.find(filter).populate('authorId', 'name avatarUrl').sort(recipeOrder).limit(24),
+            BlogPost.find({ ...filter, status: publicBlogStatus }).populate('authorId', 'name avatarUrl').select('-content').sort(newest).limit(24)
+        ]);
+        return res.json({ isFollowing, recipes, blogs });
+    } catch (error) {
+        return next(error);
+    }
 }
 
 async function listCreators(req, res, next) {
@@ -72,6 +113,14 @@ async function toggleFollow(req, res, next) {
     }
 }
 
+const messageReply = {
+    path: 'replyTo',
+    select: 'text authorId',
+    match: { deletedAt: null },
+    populate: { path: 'authorId', select: 'name' },
+    transform: (reply, id) => reply || (id ? { _id: id, deleted: true } : null)
+};
+
 async function getChannel(req, res, next) {
     try {
         if (!validId(req.params.creatorId)) return res.status(400).json({ message: 'Invalid creator id' });
@@ -83,7 +132,7 @@ async function getChannel(req, res, next) {
         }
         const channel = await BroadcastChannel.findOne({ ownerId: owner._id }).populate('ownerId', 'name bio avatarUrl');
         if (!channel) return res.status(404).json({ message: 'This creator has not created a broadcast group' });
-        const messages = await BroadcastMessage.find({ channelId: channel._id })
+        const messages = await BroadcastMessage.find({ channelId: channel._id, deletedAt: null })
             .populate('authorId', 'name avatarUrl')
             .populate('recipeId', 'title slug coverUrl')
             .populate({
@@ -92,6 +141,8 @@ async function getChannel(req, res, next) {
                 populate: { path: 'authorId', select: 'name' }
             })
             .sort({ createdAt: -1 })
+            .populate(messageReply)
+            .sort({ createdAt: -1, _id: -1 })
             .limit(50);
         return res.json({ channel, messages: messages.reverse() });
     } catch (error) {
@@ -155,7 +206,6 @@ async function postMessage(req, res, next) {
         if (text.length > 1000) {
             return res.status(400).json({ message: 'Message must be 1000 characters or fewer' });
         }
-
         const channel = await BroadcastChannel.findOne({ ownerId: req.params.creatorId });
         if (!channel) {
             return res.status(404).json({ message: 'Broadcast channel not found' });
@@ -215,7 +265,6 @@ async function postMessage(req, res, next) {
             recipeId: isOwner ? recipeId : null,
             replyTo: validReplyTo
         });
-
         if (!isOwner) {
             await Notification.create({
                 recipientId: channel.ownerId,
@@ -236,6 +285,30 @@ async function postMessage(req, res, next) {
         ]);
 
         return res.status(201).json(message);
+        return res.status(201).json(await message.populate([{ path: 'authorId', select: 'name avatarUrl' }, messageReply]));
+    } catch (error) {
+        return next(error);
+    }
+}
+
+async function deleteMessage(req, res, next) {
+    try {
+        const { creatorId, messageId } = req.params;
+        if (!validId(creatorId) || !validId(messageId)) return res.status(404).json({ message: 'Message not found' });
+        const channel = await BroadcastChannel.findOne({ ownerId: creatorId }).select('_id ownerId');
+        if (!channel) return res.status(404).json({ message: 'Broadcast group not found' });
+        const filter = { _id: messageId, channelId: channel._id };
+        if (String(req.user._id) !== String(channel.ownerId)) {
+            if (!validId(req.user._id)) return res.status(404).json({ message: 'Message not found' });
+            filter.authorId = req.user._id;
+        }
+        const result = await BroadcastMessage.updateOne(
+            filter,
+            { $set: { deletedAt: new Date() }, $unset: { text: 1 } },
+            { timestamps: false }
+        );
+        if (!result.matchedCount) return res.status(404).json({ message: 'Message not found' });
+        return res.status(204).send();
     } catch (error) {
         return next(error);
     }
@@ -346,5 +419,8 @@ async function deleteMessage(req, res, next) {
 
 module.exports = {
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage, deleteMessage,
+    deleteMessage,
+    getPublicProfile, getHomeFeed,
+    listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };

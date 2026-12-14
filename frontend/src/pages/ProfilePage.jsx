@@ -2,14 +2,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import RecipeCard from '../components/RecipeCard';
 import ProfileEditor from '../components/ProfileEditor';
-import { createChannel, getMyRecipes, getRecipes } from '../services/recipeApi';
+import { createChannel, getMyBlogs, getMyRecipes, getRecipes } from '../services/recipeApi';
 
-function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, onLogout, onProfileUpdated }) {
+function ProfilePage({ auth, savedRecipes, myRecipes, onToggleSave, onLogout, onProfileUpdated }) {
   const navigate = useNavigate();
   const user = auth?.user || {};
   const [ownedRecipes, setOwnedRecipes] = useState(myRecipes || []);
   const [recipeLoadError, setRecipeLoadError] = useState('');
   const [isLoadingRecipes, setIsLoadingRecipes] = useState(true);
+  const [blogPosts, setBlogPosts] = useState(null);
+  const [blogLoadError, setBlogLoadError] = useState('');
   const [channelName, setChannelName] = useState('');
   const [channelDescription, setChannelDescription] = useState('');
   const [channelMessage, setChannelMessage] = useState('');
@@ -18,6 +20,18 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
   const avatar = <div className="profile-avatar">{user.avatarUrl ? <img src={user.avatarUrl} alt={`${user.name || 'Your'} profile`} /> : user.name?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase() || 'U'}</div>;
   const editButton = user.id !== 'configured-admin' && <button className="pill-button pill-button--white" type="button" aria-expanded={isEditing} onClick={() => { setIsEditing(true); setProfileMessage(''); }}>Edit profile</button>;
   const editor = isEditing ? <ProfileEditor auth={auth} onCancel={() => setIsEditing(false)} onSaved={(updatedUser) => { onProfileUpdated(updatedUser); setIsEditing(false); setProfileMessage('Your profile has been updated.'); }} /> : profileMessage && <p className="profile-save-message" role="status">{profileMessage}</p>;
+
+  useEffect(() => {
+    let active = true;
+    getMyBlogs(auth.token).then((response) => {
+      if (!active) return;
+      setBlogPosts(response.data);
+      setBlogLoadError('');
+    }).catch((error) => {
+      if (active) setBlogLoadError(error.message);
+    });
+    return () => { active = false; };
+  }, [auth.token]);
 
   useEffect(() => {
     let isMounted = true;
@@ -127,8 +141,16 @@ function ProfilePage({ auth, savedRecipes, myRecipes, blogPosts, onToggleSave, o
         {isLoadingRecipes ? <p className="empty-profile">Loading your recipes...</p> : ownedRecipes.length ? (
           <div className="recipe-grid">{ownedRecipes.map((recipe) => <RecipeCard key={recipe._id || recipe.id} recipe={recipe} onToggleSave={onToggleSave} />)}</div>
         ) : <div className="empty-profile"><h3>You have not shared a recipe yet.</h3><Link className="text-link" to="/create-recipe">Add your first recipe <span>→</span></Link></div>}
-        {blogPosts?.length ? (
-          <div className="blog-grid profile-blog-grid">{blogPosts.map((post) => <article className="profile-blog-item" key={post.id}><p className="eyebrow">{post.category}</p><h3>{post.title}</h3><Link className="text-link" to={`/blog/${post.id}`}>Read post <span>→</span></Link></article>)}</div>
+        {blogLoadError ? <p className="api-note" role="alert">{blogLoadError}</p> : !blogPosts ? <p role="status">Loading your blog posts…</p> : blogPosts.length ? (
+          <div className="blog-grid profile-blog-grid">
+            {blogPosts.map((post) => (
+              <article className="profile-blog-item" key={post._id || post.id}>
+                <p className="eyebrow">{post.category}{post.status === 'archived' && ' · Archived'}{post.status === 'hidden' && ' · Hidden'}</p>
+                <h3>{post.title}</h3>
+                <Link className="text-link" to={`/blog/${post._id || post.id}`}>Manage post <span>→</span></Link>
+              </article>
+            ))}
+          </div>
         ) : <div className="empty-profile"><h3>You have not written a blog post yet.</h3><Link className="text-link" to="/create-blog">Write your first post <span>→</span></Link></div>}
       </section>
       <section className="profile-content">

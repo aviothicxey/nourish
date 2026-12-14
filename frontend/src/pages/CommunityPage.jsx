@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   deleteChannelMessage,
@@ -17,6 +17,11 @@ function CommunityPage({ auth }) {
   const [channel, setChannel] = useState(null);
   const [message, setMessage] = useState('');
   const [replyToMsg, setReplyToMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const channelVersion = useRef(0);
+  const messageInput = useRef(null);
+  const userId = String(auth.user.id || auth.user._id);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [searchParams] = useSearchParams();
@@ -31,9 +36,12 @@ function CommunityPage({ auth }) {
 
   useEffect(() => {
     getCreators(auth.token).then(setCreators).catch((err) => setError(err.message));
+    let active = true;
     if (searchParams.get('mine')) {
+      const version = channelVersion.current;
       getOwnChannel(auth.token)
         .then((result) => {
+          if (!active || channelVersion.current !== version) return;
           setSelected({
             id: result.channel.ownerId._id,
             name: result.channel.ownerId.name,
@@ -42,8 +50,13 @@ function CommunityPage({ auth }) {
           });
           setChannel(result);
         })
-        .catch((err) => setError(err.message));
+        .catch((err) => {
+          if (active) setError(err.message);
+        });
     }
+    return () => {
+      active = false;
+    };
   }, [auth.token, searchParams]);
 
   useEffect(() => {
@@ -56,19 +69,39 @@ function CommunityPage({ auth }) {
   }, [channel?.channel?._id]);
 
   useEffect(() => {
+    if (!selected) return;
+    let active = true;
     const timer = setInterval(() => {
-      if (selected) getChannel(selected.id, auth.token).then(setChannel).catch(() => { });
+      const version = channelVersion.current;
+      getChannel(selected.id, auth.token)
+        .then((result) => {
+          if (active && channelVersion.current === version) setChannel(result);
+        })
+        .catch(() => { });
     }, 10000);
-    return () => clearInterval(timer);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [auth.token, selected]);
 
   function chooseCreator(creator) {
+    const version = ++channelVersion.current;
     setSelected(creator);
+    setChannel(null);
     setReplyToMsg(null);
+    setMessage('');
+    setChatError('');
     setSettingsOpen(false);
     setSettingsStatus('');
     setError('');
-    getChannel(creator.id, auth.token).then(setChannel).catch((err) => setError(err.message));
+    getChannel(creator.id, auth.token)
+      .then((result) => {
+        if (channelVersion.current === version) setChannel(result);
+      })
+      .catch((err) => {
+        if (channelVersion.current === version) setChatError(err.message);
+      });
   }
 
   function handleSearch(event) {
@@ -96,7 +129,10 @@ function CommunityPage({ auth }) {
 
   async function handleMessage(event) {
     event.preventDefault();
-    if (!message.trim() || !selected) return;
+    if (!message.trim() || !selected || busy) return;
+    const version = ++channelVersion.current;
+    setBusy(true);
+    setChatError('');
     try {
       const newMessage = await sendBroadcastMessage(
         selected.id,
@@ -106,29 +142,53 @@ function CommunityPage({ auth }) {
         },
         auth.token
       );
+      if (channelVersion.current !== version) return;
+      channelVersion.current++;
       setChannel((current) => ({
         ...current,
-        messages: [...current.messages, newMessage],
+        messages: [...current.messages.filter((item) => item._id !== newMessage._id), newMessage],
       }));
       setMessage('');
       setReplyToMsg(null);
       setError('');
     } catch (err) {
-      setError(err.message);
+      if (channelVersion.current === version) setChatError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function handleDeleteMessage(messageId) {
-    if (!selected) return;
+  async function handleDeleteMessage(item) {
+    if (!selected || busy || !window.confirm('Delete this message from the group?')) return;
+    const version = ++channelVersion.current;
+    setBusy(true);
+    setChatError('');
     try {
-      await deleteChannelMessage(selected.id, messageId, auth.token);
+      await deleteChannelMessage(selected.id, item._id, auth.token);
+      if (channelVersion.current !== version) return;
+      channelVersion.current++;
       setChannel((current) => ({
         ...current,
-        messages: current.messages.filter((m) => m._id !== messageId),
+        messages: current.messages
+          .filter((entry) => entry._id !== item._id)
+          .map((entry) =>
+            entry.replyTo?._id === item._id
+              ? { ...entry, replyTo: { _id: item._id, deleted: true } }
+              : entry
+          ),
       }));
+      if (replyToMsg?._id === item._id) setReplyToMsg(null);
     } catch (err) {
-      setError(err.message);
+      if (channelVersion.current === version) setChatError(err.message);
+    } finally {
+      setBusy(false);
     }
+  }
+
+  function startReply(item) {
+    setReplyToMsg(item);
+    setChatError('');
+    messageInput.current?.focus();
   }
 
   async function handleSaveSettings(event) {
@@ -157,7 +217,7 @@ function CommunityPage({ auth }) {
 
   const isGroupOwner =
     channel?.channel?.ownerId?._id &&
-    String(channel.channel.ownerId._id) === String(auth?.user?.id);
+    String(channel.channel.ownerId._id) === userId;
 
   return (
     <main className="community-page">
@@ -199,6 +259,11 @@ function CommunityPage({ auth }) {
                     <small>{creator.followerCount} followers</small>
                   </span>
                 </button>
+                <div>
+                  <Link className="creator-link" to={`/creators/${creator.id}`}>
+                    Profile
+                  </Link>
+                </div>
                 <button
                   type="button"
                   className="pill-button pill-button--green"
@@ -213,6 +278,7 @@ function CommunityPage({ auth }) {
         </div>
 
         <div className="channel-panel">
+          {chatError && <p className="api-note" role="alert">{chatError}</p>}
           {channel ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
@@ -293,7 +359,7 @@ function CommunityPage({ auth }) {
                 {channel.messages.map((item) => {
                   const canDelete =
                     isGroupOwner ||
-                    String(item.authorId?._id || item.authorId) === String(auth?.user?.id);
+                    String(item.authorId?._id || item.authorId) === userId;
 
                   return (
                     <div
@@ -315,13 +381,19 @@ function CommunityPage({ auth }) {
                             marginBottom: '0.35rem',
                           }}
                         >
-                          Replying to <strong>{item.replyTo.authorId?.name || 'Member'}</strong>:{' '}
-                          {item.replyTo.text}
+                          {item.replyTo.deleted ? (
+                            'Message deleted'
+                          ) : (
+                            <>
+                              Replying to <strong>{item.replyTo.authorId?.name || 'Member'}</strong>:{' '}
+                              {item.replyTo.text}
+                            </>
+                          )}
                         </div>
                       )}
 
                       <p style={{ margin: 0 }}>
-                        <strong>{item.authorId?.name}</strong> {item.text}
+                        <strong>{item.authorId?.name || 'Nourish member'}</strong> {item.text}
                       </p>
 
                       {item.recipeId && (
@@ -358,7 +430,8 @@ function CommunityPage({ auth }) {
                         <button
                           type="button"
                           className="comment-reply"
-                          onClick={() => setReplyToMsg(item)}
+                          disabled={busy}
+                          onClick={() => startReply(item)}
                         >
                           Reply
                         </button>
@@ -366,7 +439,8 @@ function CommunityPage({ auth }) {
                           <button
                             type="button"
                             className="comment-reply"
-                            onClick={() => handleDeleteMessage(item._id)}
+                            disabled={busy}
+                            onClick={() => handleDeleteMessage(item)}
                           >
                             Delete
                           </button>
@@ -375,10 +449,12 @@ function CommunityPage({ auth }) {
                     </div>
                   );
                 })}
+                {!channel.messages.length && <p>No messages yet. Start the conversation.</p>}
               </div>
 
               {replyToMsg && (
                 <div
+                  id="broadcast-reply-context"
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -391,9 +467,14 @@ function CommunityPage({ auth }) {
                   }}
                 >
                   <span>
-                    Replying to <strong>{replyToMsg.authorId?.name}</strong>: {replyToMsg.text}
+                    Replying to <strong>{replyToMsg.authorId?.name || 'a Nourish member'}</strong>:{' '}
+                    {replyToMsg.text}
                   </span>
-                  <button type="button" onClick={() => setReplyToMsg(null)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setReplyToMsg(null)}
+                  >
                     ✕
                   </button>
                 </div>
@@ -401,18 +482,32 @@ function CommunityPage({ auth }) {
 
               <form className="comment-form" onSubmit={handleMessage}>
                 <input
+                  ref={messageInput}
+                  aria-label={replyToMsg ? 'Reply' : 'Message'}
+                  aria-describedby={replyToMsg ? 'broadcast-reply-context' : undefined}
+                  disabled={busy}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   placeholder="Write to the channel..."
                   maxLength={1000}
                 />
-                <button className="pill-button pill-button--green" type="submit">
-                  Send
+                <button
+                  className="pill-button pill-button--green"
+                  type="submit"
+                  disabled={busy || !message.trim()}
+                >
+                  {replyToMsg ? 'Send reply' : 'Send'}
                 </button>
               </form>
             </>
           ) : (
-            <p>Select a creator to see their broadcast channel.</p>
+            !chatError && (
+              <p>
+                {selected
+                  ? 'Loading broadcast group...'
+                  : 'Select a creator to open their broadcast group.'}
+              </p>
+            )
           )}
         </div>
       </section>

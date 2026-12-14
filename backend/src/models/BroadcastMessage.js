@@ -21,7 +21,9 @@ const broadcastMessageSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: 'BroadcastMessage',
             default: null
-        }
+        },
+        deletedAt: { type: Date, default: null },
+        text: { type: String, required: true, trim: true, maxlength: 1000 }
     },
     { timestamps: true }
 );

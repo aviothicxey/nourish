@@ -66,9 +66,10 @@ function SiteHeader({ onSearch, isAuthenticated, user, token }) {
 
   return (
     <header className="site-header">
-      <Link className="brand" to="/" aria-label="Nourish home">nourish<span>.</span></Link>
+      <Link className="brand" to="/" aria-label="Nourish landing page">nourish<span>.</span></Link>
       <div className="header-right">
         <nav className={`main-nav${isMenuOpen ? ' main-nav--open' : ''}`} aria-label="Main navigation">
+          <Link to="/home" onClick={closeMenu}>Home</Link>
           <Link to="/recipes" onClick={closeMenu}>Recipes <small>⌄</small></Link>
           <Link to="/story" onClick={closeMenu}>Our story <small>⌄</small></Link>
           <Link to="/blog" onClick={closeMenu}>Journal <small>⌄</small></Link>
