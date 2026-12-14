@@ -1,0 +1,83 @@
+.detail-page .detail-recipe {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    align-items: start;
+    gap: 0;
+    min-height: 0;
+    margin: 0 2.5% 1.5rem;
+    overflow: visible;
+    border-radius: 0;
+}
+
+.detail-page .detail-recipe__image {
+    position: relative;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    max-height: 540px;
+    overflow: hidden;
+    border-radius: 0 0 22px 22px;
+    background: #f2e7ca;
+}
+
+.detail-page .detail-recipe__image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.detail-page .detail-ingredients {
+    height: auto;
+    min-height: 0;
+    margin-bottom: 1.5rem;
+    padding: 2.75rem 3rem 3rem;
+    border-radius: 0 0 22px 22px;
+    background: #5b0508;
+    color: #fffaf0;
+}
+
+.detail-page .detail-ingredients .eyebrow {
+    margin: 0 0 0.7rem;
+    color: #ff9a48;
+}
+
+.detail-page .detail-ingredients h2 {
+    margin: 0 0 1.4rem;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+    line-height: 1;
+}
+
+.detail-page .detail-ingredients ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    color: #f7ded2;
+    line-height: 1.75;
+}
+
+.detail-page .detail-ingredients li {
+    padding: 0.35rem 0;
+}
+
+.detail-page .detail-ingredients li:last-child {
+    padding-bottom: 0;
+}
+
+@media (max-width: 860px) {
+    .detail-page .detail-recipe {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1rem;
+    }
+
+    .detail-page .detail-recipe__image {
+        aspect-ratio: 16 / 10;
+        border-radius: 18px;
+    }
+
+    .detail-page .detail-ingredients {
+        margin-bottom: 0;
+        padding: 2.25rem 2rem;
+        border-radius: 18px;
+    }
+}

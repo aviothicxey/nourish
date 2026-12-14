@@ -1,3 +1,4 @@
+import './RecipeDetailPage.css';
 import CreatorByline from '../components/CreatorByline';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
