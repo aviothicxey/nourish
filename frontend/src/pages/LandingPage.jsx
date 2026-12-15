@@ -40,15 +40,15 @@ function LandingPage({ searchQuery, savedRecipes, onToggleSave }) {
       <section className="hero-section">
         <div className="hero-copy">
           <p className="eyebrow">Good food, good mood</p>
-          <h1>Trying to eat healthy without hating it?</h1>
-          <p className="hero-description">Easy, colourful recipes for real life. Make something delicious today and feel good about it tomorrow.</p>
+          <h1>Real recipes for every kind of craving.</h1>
+          <p className="hero-description">Everyday favourites, bold experiments, and homemade classics—shared by a community that loves cooking.</p>
           <Link className="pill-button pill-button--light" to="/recipes">View recipes <span>→</span></Link>
         </div>
-        <div className="hero-art" role="img" aria-label="A colourful healthy toast plate">
+        <div className="hero-art" role="img" aria-label="A colourful plated meal">
           <div className="hero-sun"></div>
           <img src="https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?auto=format&fit=crop&w=900&q=85" alt="Avocado toast with vegetables" />
           <span className="hero-sticker sticker-one">so tasty!</span>
-          <span className="hero-sticker sticker-two">plant based</span>
+          <span className="hero-sticker sticker-two">community pick</span>
         </div>
       </section>
 
@@ -57,7 +57,7 @@ function LandingPage({ searchQuery, savedRecipes, onToggleSave }) {
         <div className="intro-copy">
           <p className="eyebrow">A little bit about us</p>
           <h2>Gourmet but good for ya!</h2>
-          <p>Welcome to Nourish, where healthy eating doesn&apos;t mean saying goodbye to joy, chocolate, or carbs. We&apos;re breaking up with food shame and redefining what it means to nourish your body.</p>
+          <p>Welcome to Nourish, where great cooking means sharing joy, comfort food, and bold flavours. From quick weeknight dinners to decadent desserts, discover and share recipes made for real kitchens.</p>
           <Link className="pill-button pill-button--white" to="/story">Our story <span>→</span></Link>
         </div>
       </section>
@@ -68,7 +68,7 @@ function LandingPage({ searchQuery, savedRecipes, onToggleSave }) {
           <Link className="text-link" to="/recipes">View all recipes <span>→</span></Link>
         </div>
         {error && <p className="api-note">Showing our favourites while recipes load: {error}</p>}
-        {searchQuery && <p className="search-summary">Search results for <strong>&quot;{searchQuery}&quot;</strong></p>}
+        {searchQuery && <p className="search-summary">Search results for <strong>"{searchQuery}"</strong></p>}
         {displayedRecipes.length ? (
           <div className="recipe-grid">{displayedRecipes.map((recipe, index) => <RecipeCard key={recipe._id || recipe.id || index} recipe={recipe} isSaved={savedRecipes.some((saved) => (saved._id || saved.id) === (recipe._id || recipe.id))} onToggleSave={onToggleSave} />)}</div>
         ) : (
@@ -78,12 +78,12 @@ function LandingPage({ searchQuery, savedRecipes, onToggleSave }) {
 
       <section className="feature-banner" id="journal">
         <div className="feature-banner__copy">
-          <p className="eyebrow">Today&apos;s nourish</p>
-          <h2>There&apos;s always time<br />for something lovely.</h2>
+          <p className="eyebrow">Today's nourish</p>
+          <h2>There's always time<br />for something lovely.</h2>
           <p>Simple recipes, big flavours, and a little inspiration for every kind of day.</p>
           <Link className="pill-button pill-button--white" to="/blog">Explore the journal <span>→</span></Link>
         </div>
-        <img src="https://images.unsplash.com/photo-1543353071-873f17a7a088?auto=format&fit=crop&w=1000&q=85" alt="A table set with a healthy meal" />
+        <img src="https://images.unsplash.com/photo-1543353071-873f17a7a088?auto=format&fit=crop&w=1000&q=85" alt="A table set with a spread of dishes" />
       </section>
     </main>
   );
