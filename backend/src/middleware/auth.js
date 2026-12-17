@@ -66,6 +66,10 @@ async function requireAuth(req, res, next) {
             return res.status(401).json({ message: 'User no longer exists' });
         }
 
+        if (user.status === 'hidden') {
+            return res.status(403).json({ message: 'This account has been suspended' });
+        }
+
         req.user = user;
         return next();
     } catch (error) {

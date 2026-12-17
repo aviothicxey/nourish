@@ -285,7 +285,6 @@ async function postMessage(req, res, next) {
         ]);
 
         return res.status(201).json(message);
-        return res.status(201).json(await message.populate([{ path: 'authorId', select: 'name avatarUrl' }, messageReply]));
     } catch (error) {
         return next(error);
     }
@@ -295,20 +294,26 @@ async function deleteMessage(req, res, next) {
     try {
         const { creatorId, messageId } = req.params;
         if (!validId(creatorId) || !validId(messageId)) return res.status(404).json({ message: 'Message not found' });
-        const channel = await BroadcastChannel.findOne({ ownerId: creatorId }).select('_id ownerId');
+        const channel = await BroadcastChannel.findOne({ ownerId: creatorId }).select('_id ownerId admins');
         if (!channel) return res.status(404).json({ message: 'Broadcast group not found' });
-        const filter = { _id: messageId, channelId: channel._id };
-        if (String(req.user._id) !== String(channel.ownerId)) {
-            if (!validId(req.user._id)) return res.status(404).json({ message: 'Message not found' });
-            filter.authorId = req.user._id;
+        const message = await BroadcastMessage.findOne({ _id: messageId, channelId: channel._id });
+        if (!message) return res.status(404).json({ message: 'Message not found' });
+
+        const userId = String(req.user._id);
+        const isAuthor = String(message.authorId) === userId;
+        const isOwner = String(channel.ownerId) === userId;
+        const isChannelAdmin = (channel.admins || []).some((adminId) => String(adminId) === userId);
+        if (!isAuthor && !isOwner && !isChannelAdmin) {
+            return res.status(403).json({ message: 'Not allowed to delete this message' });
         }
+
         const result = await BroadcastMessage.updateOne(
-            filter,
+            { _id: messageId, channelId: channel._id, deletedAt: null },
             { $set: { deletedAt: new Date() }, $unset: { text: 1 } },
             { timestamps: false }
         );
         if (!result.matchedCount) return res.status(404).json({ message: 'Message not found' });
-        return res.status(204).send();
+        return res.status(200).json({ deletedId: message._id });
     } catch (error) {
         return next(error);
     }
@@ -384,43 +389,8 @@ async function markNotificationsRead(req, res, next) {
         return next(error);
     }
 }
-async function deleteMessage(req, res, next) {
-    try {
-        const { creatorId, messageId } = req.params;
-        if (!validId(creatorId) || !validId(messageId)) {
-            return res.status(400).json({ message: 'Invalid id' });
-        }
-
-        const channel = await BroadcastChannel.findOne({ ownerId: creatorId });
-        if (!channel) {
-            return res.status(404).json({ message: 'Broadcast channel not found' });
-        }
-
-        const message = await BroadcastMessage.findOne({ _id: messageId, channelId: channel._id });
-        if (!message) {
-            return res.status(404).json({ message: 'Message not found' });
-        }
-
-        const userIdStr = String(req.user._id);
-        const isAuthor = String(message.authorId) === userIdStr;
-        const isOwner = String(channel.ownerId) === userIdStr;
-        const isChannelAdmin = (channel.admins || []).some((adminId) => String(adminId) === userIdStr);
-
-        if (!isAuthor && !isOwner && !isChannelAdmin) {
-            return res.status(403).json({ message: 'Not allowed to delete this message' });
-        }
-
-        await message.deleteOne();
-        return res.status(200).json({ deletedId: message._id });
-    } catch (error) {
-        return next(error);
-    }
-}
-
 module.exports = {
     listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage, deleteMessage,
-    deleteMessage,
     getPublicProfile, getHomeFeed,
-    listCreators, toggleFollow, getChannel, getOwnChannel, createChannel, updateChannel, postMessage,
     listComments, createComment, listNotifications, markNotificationsRead
 };

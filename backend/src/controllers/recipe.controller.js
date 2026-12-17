@@ -7,13 +7,25 @@ function makeSlug(title) {
     return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
-function encodeCursor(recipe) {
-    return Buffer.from(JSON.stringify({ createdAt: recipe.createdAt, id: recipe._id })).toString('base64url');
+function encodeCursor(recipe, includeScore = false) {
+    const cursor = { createdAt: recipe.createdAt, id: recipe._id };
+    if (includeScore) cursor.score = recipe.score;
+    return Buffer.from(JSON.stringify(cursor)).toString('base64url');
 }
 
 function decodeCursor(value) {
     try {
-        return JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+        const cursor = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+        if (
+            !cursor ||
+            typeof cursor !== 'object' ||
+            !Number.isFinite(new Date(cursor.createdAt).getTime()) ||
+            !mongoose.Types.ObjectId.isValid(cursor.id) ||
+            (cursor.score !== undefined && !Number.isFinite(cursor.score))
+        ) {
+            throw new Error('Invalid cursor');
+        }
+        return cursor;
     } catch {
         const error = new Error('Invalid cursor');
         error.statusCode = 400;
@@ -59,21 +71,55 @@ async function listRecipes(req, res, next) {
             filter['ingredients.name'] = { $in: ingredientPatterns };
         }
 
-        if (cursor) {
-            const decoded = decodeCursor(cursor);
-            filter.$and = [{ $or: [
-                { createdAt: { $lt: new Date(decoded.createdAt) } },
-                { createdAt: new Date(decoded.createdAt), _id: { $lt: decoded.id } }
-            ] }];
+        let recipes;
+        if (search) {
+            const pipeline = [
+                { $match: filter },
+                { $addFields: { score: { $meta: 'textScore' } } }
+            ];
+            if (cursor) {
+                const decoded = decodeCursor(cursor);
+                if (decoded.score === undefined) {
+                    return res.status(400).json({ message: 'Invalid cursor' });
+                }
+                const createdAt = new Date(decoded.createdAt);
+                const id = new mongoose.Types.ObjectId(decoded.id);
+                pipeline.push({
+                    $match: {
+                        $or: [
+                            { score: { $lt: decoded.score } },
+                            { score: decoded.score, createdAt: { $lt: createdAt } },
+                            { score: decoded.score, createdAt, _id: { $lt: id } }
+                        ]
+                    }
+                });
+            }
+            pipeline.push(
+                { $sort: { score: -1, createdAt: -1, _id: -1 } },
+                { $limit: pageSize + 1 }
+            );
+            recipes = await Recipe.aggregate(pipeline);
+            recipes = await Recipe.populate(recipes, { path: 'authorId', select: 'name avatarUrl' });
+        } else {
+            if (cursor) {
+                const decoded = decodeCursor(cursor);
+                const createdAt = new Date(decoded.createdAt);
+                filter.$and = [{ $or: [
+                    { createdAt: { $lt: createdAt } },
+                    { createdAt, _id: { $lt: decoded.id } }
+                ] }];
+            }
+            recipes = await Recipe.find(filter)
+                .populate('authorId', 'name avatarUrl')
+                .sort({ createdAt: -1, _id: -1 })
+                .limit(pageSize + 1);
         }
-
-        const query = Recipe.find(filter).populate('authorId', 'name avatarUrl').sort({ createdAt: -1, _id: -1 }).limit(pageSize + 1);
-        if (search) query.select({ score: { $meta: 'textScore' } }).sort({ score: { $meta: 'textScore' }, createdAt: -1 });
-
-        const recipes = await query;
         const hasMore = recipes.length > pageSize;
         if (hasMore) recipes.pop();
-        return res.json({ data: recipes, nextCursor: hasMore ? encodeCursor(recipes[recipes.length - 1]) : null });
+        return res.json({
+            data: recipes,
+            nextCursor: hasMore ? encodeCursor(recipes[recipes.length - 1], Boolean(search)) : null
+        });
     } catch (error) {
         return next(error);
     }

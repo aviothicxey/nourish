@@ -23,7 +23,6 @@ const broadcastMessageSchema = new mongoose.Schema(
             default: null
         },
         deletedAt: { type: Date, default: null },
-        text: { type: String, required: true, trim: true, maxlength: 1000 }
     },
     { timestamps: true }
 );

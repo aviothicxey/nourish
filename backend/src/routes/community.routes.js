@@ -35,6 +35,5 @@ router.post('/channels/:creatorId/messages', requireAuth, postMessage);
 router.delete('/channels/:creatorId/messages/:messageId', requireAuth, deleteMessage);
 router.get('/recipes/:recipeId/comments', listComments);
 router.post('/recipes/:recipeId/comments', requireAuth, createComment);
-router.delete('/channels/:creatorId/messages/:messageId', requireAuth, deleteMessage);
 
 module.exports = router;
