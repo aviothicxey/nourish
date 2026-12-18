@@ -101,6 +101,7 @@ function App({ googleEnabled, clerkSignedIn, clerkAuth, clerkError, clerkSignOut
           isAuthenticated={Boolean(auth)}
           user={auth?.user}
           token={auth?.token}
+          onLogout={handleLogout}
         />
         <Routes>
           <Route path="/" element={<LandingPage searchQuery={searchQuery} savedRecipes={savedRecipes} onToggleSave={handleToggleSave} />} />

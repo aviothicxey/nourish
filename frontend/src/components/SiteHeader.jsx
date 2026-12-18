@@ -1,140 +1,208 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Bookmark, ChefHat, Home, LogOut, Menu, Plus, Search, ShieldCheck, User, Users, X } from 'lucide-react';
 import { getNotifications, markNotificationsRead } from '../services/recipeApi';
 
-function SiteHeader({ onSearch, isAuthenticated, user, token }) {
+const NAV = [
+  { to: '/home', label: 'Home' },
+  { to: '/recipes', label: 'Recipes' },
+  { to: '/blog', label: 'Journal' },
+  { to: '/community', label: 'Community' },
+];
+const navClass = ({ isActive }) => (isActive ? 'is-active' : undefined);
+
+function timeAgo(value) {
+  const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);
+  if (Number.isNaN(seconds)) return '';
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+function Avatar({ user }) {
+  const initial = user?.name?.charAt(0) || user?.email?.charAt(0) || 'U';
+  return user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : initial.toUpperCase();
+}
+
+function SiteHeader({ onSearch, isAuthenticated, user, token, onLogout }) {
   const navigate = useNavigate();
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const location = useLocation();
+  const [isSearchOpen, setSearchOpen] = useState(false);
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const [isNotifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [notifications, setNotifications] = useState([]);
-  const [areNotificationsOpen, setAreNotificationsOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState(() => new Set());
   const [notificationError, setNotificationError] = useState('');
+  const notifRef = useRef(null);
+  const menuRef = useRef(null);
+  const unread = notifications.filter((n) => !n.readAt).length;
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return undefined;
-    }
+    setDrawerOpen(false);
+    setMenuOpen(false);
+    setNotifOpen(false);
+  }, [location.pathname]);
 
+  useEffect(() => {
+    function onPointer(event) {
+      if (notifRef.current && !notifRef.current.contains(event.target)) setNotifOpen(false);
+      if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        setNotifOpen(false);
+        setMenuOpen(false);
+        setDrawerOpen(false);
+        setSearchOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
     let cancelled = false;
-    async function loadNotifications() {
+    async function load() {
+      if (document.hidden) return;
       try {
-        const loadedNotifications = await getNotifications(token);
-        if (!cancelled) {
-          setNotifications(loadedNotifications);
-          setNotificationError('');
-        }
+        const data = await getNotifications(token);
+        if (!cancelled) { setNotifications(data); setNotificationError(''); }
       } catch (error) {
         if (!cancelled) setNotificationError(error.message);
       }
     }
-
-    loadNotifications();
-    const timer = setInterval(loadNotifications, 10000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => { cancelled = true; clearInterval(timer); };
   }, [isAuthenticated, token]);
 
-  async function handleNotificationsToggle() {
-    const opening = !areNotificationsOpen;
-    setAreNotificationsOpen(opening);
-    if (!opening) return;
-
+  async function toggleNotifications() {
+    const opening = !isNotifOpen;
+    setNotifOpen(opening);
+    setMenuOpen(false);
+    if (!opening || !unread) return;
+    setHighlighted(new Set(notifications.filter((n) => !n.readAt).map((n) => n._id)));
     try {
       await markNotificationsRead(token);
-      setNotifications((current) => current.map((notification) => ({
-        ...notification,
-        readAt: notification.readAt || new Date().toISOString()
-      })));
+      setNotifications((current) => current.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
     } catch (error) {
       setNotificationError(error.message);
     }
   }
 
-  function closeMenu() {
-    setIsMenuOpen(false);
-  }
-
-  function handleSubmit(event) {
+  function handleSearch(event) {
     event.preventDefault();
     const search = query.trim();
-    onSearch(search);
+    onSearch?.(search);
     navigate(`/recipes${search ? `?search=${encodeURIComponent(search)}` : ''}`);
+    setSearchOpen(false);
+  }
+
+  async function handleLogout() {
+    setMenuOpen(false);
+    await onLogout?.();
+    navigate('/');
   }
 
   return (
-    <header className="site-header">
-      <Link className="brand" to="/" aria-label="Nourish landing page">nourish<span>.</span></Link>
-      <div className="header-right">
-        <nav className={`main-nav${isMenuOpen ? ' main-nav--open' : ''}`} aria-label="Main navigation">
-          <Link to="/home" onClick={closeMenu}>Home</Link>
-          <Link to="/recipes" onClick={closeMenu}>Recipes <small>⌄</small></Link>
-          <Link to="/story" onClick={closeMenu}>Our story <small>⌄</small></Link>
-          <Link to="/blog" onClick={closeMenu}>Journal <small>⌄</small></Link>
-          {isAuthenticated && <Link to="/community" onClick={closeMenu}>Community <small>⌄</small></Link>}
-          {isAuthenticated && user?.role === 'admin' && <Link className="mobile-admin-link" to="/admin" onClick={closeMenu}>Administrator</Link>}
-        </nav>
-        <div className="header-actions">
-          {isSearchOpen && (
-            <form className="navbar-search" onSubmit={handleSubmit}>
-              <label className="sr-only" htmlFor="navbar-search-input">Search recipes</label>
-              <input
-                id="navbar-search-input"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search recipes"
-                autoFocus
-              />
-              <button type="submit">Search</button>
-            </form>
-          )}
-          <button
-            type="button"
-            aria-label={isSearchOpen ? 'Close search' : 'Search'}
-            onClick={() => setIsSearchOpen((open) => !open)}
-          >
-            {isSearchOpen ? '×' : '⌕'}
-          </button>
-          {isAuthenticated && (
-            <div className="notification-menu">
-              <button
-                className="notification-button"
-                type="button"
-                aria-label="Open notifications"
-                aria-expanded={areNotificationsOpen}
-                onClick={handleNotificationsToggle}
-              >
-                ⩍
-                {notifications.some((notification) => !notification.readAt) && <span className="notification-count">!</span>}
-              </button>
-              {areNotificationsOpen && (
-                <div className="notification-popover" role="region" aria-label="Notifications">
-                  <strong>Notifications</strong>
-                  {notificationError && <p className="notification-error">{notificationError}</p>}
-                  {!notificationError && !notifications.length && <p className="notification-empty">You are all caught up.</p>}
-                  {notifications.map((notification) => (
-                    <p className="notification-item" key={notification._id}>
-                      {notification.text}
-                      <small>{new Date(notification.createdAt).toLocaleString()}</small>
-                    </p>
-                  ))}
+    <>
+      <header className="nh">
+        <div className="nh__bar">
+          <Link className="brand" to="/" aria-label="Nourish home">nourish<span>.</span></Link>
+          <nav className="nh__nav" aria-label="Main navigation">
+            {NAV.map((item) => <NavLink key={item.to} to={item.to} className={navClass}>{item.label}</NavLink>)}
+          </nav>
+          <div className="nh__spacer" />
+          <div className="nh__actions">
+            {isSearchOpen && (
+              <form className="nh__search" onSubmit={handleSearch} role="search">
+                <label className="sr-only" htmlFor="nh-search">Search recipes</label>
+                <input id="nh-search" type="search" value={query} placeholder="Search recipes or ingredients" autoFocus
+                  onChange={(event) => setQuery(event.target.value)} />
+              </form>
+            )}
+            <button className="nh-icon" type="button" aria-label={isSearchOpen ? 'Close search' : 'Search'}
+              onClick={() => setSearchOpen((open) => !open)}>
+              {isSearchOpen ? <X size={18} /> : <Search size={18} />}
+            </button>
+
+            {isAuthenticated ? (
+              <>
+                <Link className="btn btn--primary nh__share" to="/create-recipe"><Plus size={16} /> Share a recipe</Link>
+                <div className="nh__wrap" ref={notifRef}>
+                  <button className="nh-icon" type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+                    aria-expanded={isNotifOpen} onClick={toggleNotifications}>
+                    <Bell size={18} />
+                    {unread > 0 && <span className="nh-badge">{unread > 9 ? '9+' : unread}</span>}
+                  </button>
+                  {isNotifOpen && (
+                    <div className="nh-pop nh-notif" role="region" aria-label="Notifications">
+                      <strong className="nh-notif__head">Notifications</strong>
+                      {notificationError && <p className="nh-notif__empty">{notificationError}</p>}
+                      {!notificationError && !notifications.length && <p className="nh-notif__empty">You are all caught up.</p>}
+                      {notifications.map((n) => {
+                        const recipeId = n.recipeId?._id || n.recipeId;
+                        const href = recipeId ? `/recipes/${recipeId}` : n.link;
+                        const cls = `nh-notif__item${highlighted.has(n._id) ? ' is-unread' : ''}`;
+                        const body = <>{n.text}<small>{timeAgo(n.createdAt)}</small></>;
+                        return href
+                          ? <Link key={n._id} className={cls} to={href}>{body}</Link>
+                          : <div key={n._id} className={cls}>{body}</div>;
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
-          {!isAuthenticated && <div className="auth-links"><Link to="/signin">Sign in</Link><Link className="auth-signup" to="/signup">Sign up</Link></div>}
-          {isAuthenticated && (
-            <Link className="user-avatar" to="/profile" aria-label="Open your profile">
-              {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
-            </Link>
-          )}
-          <button className="menu-button" type="button" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)}>☰</button>
+                <div className="nh__wrap" ref={menuRef}>
+                  <button className="nh-avatar" type="button" aria-label="Account menu" aria-expanded={isMenuOpen}
+                    onClick={() => { setMenuOpen((open) => !open); setNotifOpen(false); }}>
+                    <Avatar user={user} />
+                  </button>
+                  {isMenuOpen && (
+                    <div className="nh-pop nh-menu">
+                      <Link to="/profile"><User size={16} /> Your profile</Link>
+                      <Link to="/profile?tab=saved"><Bookmark size={16} /> Saved recipes</Link>
+                      {user?.role === 'admin' && <Link to="/admin"><ShieldCheck size={16} /> Administrator</Link>}
+                      {onLogout && <button type="button" onClick={handleLogout}><LogOut size={16} /> Sign out</button>}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="nh__auth">
+                <Link className="btn nh__auth-secondary" to="/signin">Sign in</Link>
+                <Link className="btn btn--primary" to="/signup">Sign up</Link>
+              </div>
+            )}
+            <button className="nh-icon nh__menu-btn" type="button" aria-label={isDrawerOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isDrawerOpen} aria-controls="nh-drawer" onClick={() => setDrawerOpen((open) => !open)}>
+              {isDrawerOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+        <nav id="nh-drawer" className={`nh__drawer${isDrawerOpen ? ' is-open' : ''}`} aria-label="Mobile navigation">
+          {NAV.map((item) => <NavLink key={item.to} to={item.to} className={navClass}>{item.label}</NavLink>)}
+          <NavLink to="/story" className={navClass}>Our story</NavLink>
+        </nav>
+      </header>
+
+      <nav className="nh-tabbar" aria-label="Quick navigation">
+        <NavLink to="/home" className={navClass}><Home size={20} />Home</NavLink>
+        <NavLink to="/recipes" className={navClass}><ChefHat size={20} />Recipes</NavLink>
+        <NavLink to="/create-recipe" className="nh-tabbar__add" aria-label="Share a recipe"><Plus size={26} /></NavLink>
+        <NavLink to="/community" className={navClass}><Users size={20} />Community</NavLink>
+        <NavLink to={isAuthenticated ? '/profile' : '/signin'} className={navClass}><User size={20} />{isAuthenticated ? 'Profile' : 'Sign in'}</NavLink>
+      </nav>
+    </>
   );
 }
 

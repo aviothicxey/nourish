@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { ClerkProvider } from '@clerk/react'
 import './App.css'
 import './index.css'
+import './design-system.css'
 import App from './App.jsx'
 import ClerkSession from './components/ClerkSession.jsx'
 
