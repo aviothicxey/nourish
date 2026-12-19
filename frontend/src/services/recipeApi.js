@@ -209,3 +209,15 @@ export function sendBroadcastMessage(creatorId, { text = '', recipeId = null, re
     body: JSON.stringify({ text, recipeId, replyTo }),
   });
 }
+
+
+export function getRecipeEngagement(recipeId, token) {
+  return communityRequest(`/recipes/${recipeId}/engagement`, token);
+}
+
+export function rateRecipe(recipeId, rating, token) {
+  return communityRequest(`/recipes/${recipeId}/rating`, token, {
+    method: 'PUT',
+    body: JSON.stringify({ rating }),
+  });
+}
